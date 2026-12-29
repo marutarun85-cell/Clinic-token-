@@ -21,6 +21,14 @@
   .bar button[aria-pressed="true"]{background:#0a7c70;color:#fff}
   .bar #gear{font-size:22px;padding:4px 10px}
   #switch{display:block;margin-top:40px;padding:12px;border:1px solid #0a7c70;border-radius:10px;background:#fff;color:#0a7c70;text-decoration:none}
+  .second{background:#fff;color:#0a7c70;border:1px solid #0a7c70;margin-top:10px}
+  #alert{background:#faeeda;color:#633806;font-size:20px}
+  #skipped button{margin-top:8px}
+  #tv{font-size:32px}
+  #tvNow{font-size:45vmin;font-weight:700;line-height:1.1}
+  body.tv{max-width:none;background:#04342c;color:#e1f5ee}
+  body.tv>:not(#tv):not(#status):not(script){display:none!important}
+  body.tv #status{color:#123}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -49,7 +57,10 @@
 
 <div class="card"><span data-t="now"></span><div id="serving" class="big">-</div></div>
 
+<div id="tv" hidden><div data-t="now"></div><div id="tvNow">0</div><div><span data-t="upNext"></span>: <span id="tvNext">-</span></div></div>
+
 <div id="patient">
+  <div id="alert" class="card" role="alert" hidden></div>
   <div class="card" id="myCard" hidden><span data-t="mine"></span><div id="mine" class="big"></div><div id="wait"></div></div>
   <button id="take" disabled data-t="take"></button>
 </div>
@@ -64,6 +75,9 @@
 <div id="staff" hidden>
   <div class="card"><span data-t="last"></span><div id="last" class="big">-</div></div>
   <button id="next" disabled data-t="next"></button>
+  <button id="skip" class="second" data-t="skip" disabled></button>
+  <button id="give" class="second" data-t="give" disabled></button>
+  <div id="skipped" class="card" hidden><span data-t="later"></span><div id="skippedList"></div></div>
   <div class="card"><span data-t="avg"></span><br><br><input id="avg" type="number" min="1" max="120"></div>
   <button id="reset" class="plain" data-t="reset"></button>
 </div>
@@ -75,7 +89,8 @@ const $ = id => document.getElementById(id);
 
 const T = {
   hi: {
-    title: "क्लिनिक टोकन", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें",
+    title: "क्लिनिक टोकन", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", upNext: "अगला", skip: "नहीं आया, बाद में बुलाएँ", give: "बिना फ़ोन वाले को टोकन दें", later: "बाद में बुलाने वाले", call: "बुलाएँ",
+    given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें",
     staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
     settings: "सेटिंग्स", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
@@ -87,7 +102,8 @@ const T = {
     needNewPass: "मौजूदा पासवर्ड और कम से कम 6 अक्षर का नया पासवर्ड लिखें", passDone: "पासवर्ड बदल गया", confirmReset: "आज के सारे टोकन रीसेट करें?"
   },
   en: {
-    title: "Clinic Token", patientScreen: "Back to patient screen", connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token",
+    title: "Clinic Token", patientScreen: "Back to patient screen", upNext: "Next", skip: "Not here, call later", give: "Give token (no phone)", later: "To call later", call: "Call",
+    given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token",
     staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
     settings: "Settings", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
@@ -145,6 +161,22 @@ if (lab) {
 }
 
 const isStaff = location.hash === "#staff";
+const isTV = location.hash === "#tv";
+document.body.classList.toggle("tv", isTV);
+$("tv").hidden = !isTV;
+
+// alert ki awaaz: browser pehle screen chhoone ke baad hi bajne deta hai
+let audio, alerted = "";
+addEventListener("pointerdown", () => { try { audio ||= new AudioContext(); audio.resume(); } catch {} });
+function ring(key) {
+  if (alerted === key) return;
+  alerted = key;
+  try { navigator.vibrate?.([300, 150, 300]); } catch {}
+  if (!audio) return;
+  const o = audio.createOscillator();
+  o.frequency.value = 880; o.connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + 0.6);
+}
 $("patient").hidden = isStaff;
 if (isStaff) { $("switch").href = "#"; $("switch").dataset.t = "patientScreen"; }
 window.addEventListener("hashchange", () => location.reload());
@@ -169,7 +201,8 @@ async function start() {
 
   if (isStaff) {
     const A = await import(base + "firebase-auth.js");
-    const auth = A.getAuth();
+    // login yaad nahi rakhna: har baar password poochho
+    const auth = A.initializeAuth(db.app, { persistence: A.inMemoryPersistence });
     A.onAuthStateChanged(auth, user => {
       $("login").hidden = !!user;
       $("staff").hidden = !user;
@@ -227,17 +260,36 @@ async function start() {
   function render() {
     // reset ke baad purana token maanya nahi
     const mine = saved && (saved.round || 0) === data.round ? saved.n : null;
-    $("serving").textContent = data.serving || "-";
+    const current = data.recall || data.serving;
+    const skipped = data.skipped || [];
+    $("serving").textContent = $("tvNow").textContent = current || 0;
+    $("tvNext").textContent = data.serving < data.last ? data.serving + 1 : "-";
+    $("skip").disabled = !current || skipped.includes(current);
+    $("give").disabled = false;
+    $("skipped").hidden = !skipped.length;
+    $("skippedList").replaceChildren(...skipped.map(n => {
+      const b = document.createElement("button");
+      b.className = "second"; b.textContent = n + " : " + t("call");
+      b.onclick = () => recall(n);
+      return b;
+    }));
     $("last").textContent = data.last || "-";
     if (document.activeElement !== $("avg")) $("avg").value = data.avg;
     $("next").disabled = data.serving >= data.last;
     $("myCard").hidden = !mine;
+    $("alert").hidden = true;
     $("take").disabled = !!mine;
     if (!mine) return;
     $("mine").textContent = mine;
     const ahead = data.serving ? mine - data.serving : mine - 1;
+    const gap = mine - data.serving;
+    if (!isStaff && !isTV) {
+      if (current === mine) { $("alert").textContent = t("turn"); $("alert").hidden = false; ring("turn" + mine + data.round); }
+      else if (data.serving && gap > 0 && gap <= 2) { $("alert").textContent = t("soon")(gap); $("alert").hidden = false; ring("soon" + mine + data.round); }
+    }
     $("wait").textContent =
-      data.serving === mine ? t("turn") :
+      current === mine ? t("turn") :
+      skipped.includes(mine) ? t("held") :
       data.serving > mine ? t("passed") :
       ahead === 0 ? t("first") :
       t("wait")(ahead * data.avg);
@@ -274,10 +326,43 @@ async function start() {
     try {
       await runTransaction(db, async tx => {
         const d = { ...fresh, ...(await tx.get(ref)).data() };
-        if (d.serving === seen && d.serving < d.last) tx.set(ref, { ...d, serving: d.serving + 1 });
+        if (d.serving === seen && d.serving < d.last) tx.set(ref, { ...d, serving: d.serving + 1, ...(d.recall ? { recall: 0 } : {}) });
       });
     } catch (e) { fail(e); }
     render();
+  };
+
+  const change = async fn => {
+    if (today() !== day) return location.reload();
+    try {
+      await runTransaction(db, async tx => {
+        const d = { ...fresh, ...(await tx.get(ref)).data() };
+        const next = fn(d);
+        if (next) tx.set(ref, { ...d, ...next });
+      });
+    } catch (e) { fail(e); }
+  };
+
+  $("skip").onclick = () => {
+    const seen = data.recall || data.serving;
+    $("skip").disabled = true;
+    return change(d => {
+      const now = d.recall || d.serving;
+      if (!now || now !== seen) return null;
+      const skipped = [...new Set([...(d.skipped || []), now])];
+      const serving = !d.recall && d.serving < d.last ? d.serving + 1 : d.serving;
+      return { skipped, serving, recall: 0 };
+    });
+  };
+
+  const recall = n => change(d => ({ recall: n, skipped: (d.skipped || []).filter(x => x !== n) }));
+
+  $("give").onclick = async () => {
+    let n;
+    $("give").disabled = true;
+    await change(d => { n = d.last + 1; return { last: n }; });
+    $("give").disabled = false;
+    if (n) alert(t("given")(n));
   };
 
   $("reset").onclick = async () => {
