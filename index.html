@@ -20,6 +20,7 @@
   .bar button{width:auto;font-size:14px;padding:8px 12px;background:#fff;color:#0a7c70;border:1px solid #0a7c70}
   .bar button[aria-pressed="true"]{background:#0a7c70;color:#fff}
   .bar #gear{font-size:22px;padding:4px 10px}
+  #switch{display:block;margin-top:40px;padding:12px;border:1px solid #0a7c70;border-radius:10px;background:#fff;color:#0a7c70;text-decoration:none}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -67,12 +68,14 @@
   <button id="reset" class="plain" data-t="reset"></button>
 </div>
 
+<a id="switch" href="#staff" data-t="staffLogin"></a>
+
 <script type="module">
 const $ = id => document.getElementById(id);
 
 const T = {
   hi: {
-    title: "क्लिनिक टोकन", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें",
+    title: "क्लिनिक टोकन", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें",
     staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
     settings: "सेटिंग्स", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
@@ -84,7 +87,7 @@ const T = {
     needNewPass: "मौजूदा पासवर्ड और कम से कम 6 अक्षर का नया पासवर्ड लिखें", passDone: "पासवर्ड बदल गया", confirmReset: "आज के सारे टोकन रीसेट करें?"
   },
   en: {
-    title: "Clinic Token", connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token",
+    title: "Clinic Token", patientScreen: "Back to patient screen", connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token",
     staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
     settings: "Settings", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
@@ -143,6 +146,7 @@ if (lab) {
 
 const isStaff = location.hash === "#staff";
 $("patient").hidden = isStaff;
+if (isStaff) { $("switch").href = "#"; $("switch").dataset.t = "patientScreen"; }
 window.addEventListener("hashchange", () => location.reload());
 
 const fail = e => { statusText = () => t("error") + (e.code || e.message); $("status").hidden = false; $("status").textContent = statusText(); };
