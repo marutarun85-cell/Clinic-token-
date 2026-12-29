@@ -14,6 +14,8 @@
   button{width:100%;font-size:18px;padding:14px;border:0;border-radius:10px;background:#0a7c70;color:#fff}
   button:disabled{opacity:.5}
   input{font-size:18px;width:80px;padding:8px;text-align:center}
+  form input{width:100%;box-sizing:border-box;margin-bottom:10px}
+  .plain{background:#fff;color:#a12;border:1px solid #a12;margin-top:10px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -28,10 +30,18 @@
   <button id="take" disabled>Token lo</button>
 </div>
 
+<form id="login" class="card" hidden>Staff login<br><br>
+  <input id="email" type="email" placeholder="Email" required>
+  <input id="pass" type="password" placeholder="Password" required>
+  <button>Login</button>
+</form>
+
 <div id="staff" hidden>
   <div class="card">Aakhri diya gaya token<div id="last" class="big">-</div></div>
   <button id="next" disabled>Agla patient bulao</button>
   <div class="card">Ek patient ka average time (minute)<br><br><input id="avg" type="number" min="1" max="120"></div>
+  <button id="reset" class="plain">Aaj ka reset</button>
+  <button id="logout" class="plain">Logout</button>
 </div>
 
 <script type="module">
@@ -60,15 +70,14 @@ if (lab) {
 }
 
 const isStaff = location.hash === "#staff";
-$("staff").hidden = !isStaff;
 $("patient").hidden = isStaff;
 window.addEventListener("hashchange", () => location.reload());
 
 const fail = e => { $("status").hidden = false; $("status").textContent = "Error: " + (e.code || e.message); };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const KEY = lab ? "clinicToken_" + lab : "clinicToken";
-const readMine = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.day === today() ? s.n : null; } catch { return null; } };
-let mine = readMine();
+const readSaved = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.day === today() ? s : null; } catch { return null; } };
+let saved = readSaved();
 
 async function start() {
   if (firebaseConfig.projectId === "PASTE") throw new Error("Firebase config abhi paste nahi hua");
@@ -79,10 +88,24 @@ async function start() {
   const db = getFirestore(initializeApp(firebaseConfig));
   const day = today();
   const ref = doc(db, "queues", lab ? lab + "_" + day : day);
-  const fresh = { last: 0, serving: 0, avg: 5 };
+  const fresh = { last: 0, serving: 0, avg: 5, round: 0 };
   let data = fresh;
 
+  if (isStaff) {
+    const A = await import(base + "firebase-auth.js");
+    const auth = A.getAuth();
+    A.onAuthStateChanged(auth, user => { $("login").hidden = !!user; $("staff").hidden = !user; });
+    $("login").onsubmit = e => {
+      e.preventDefault();
+      A.signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value)
+        .then(() => { $("pass").value = ""; $("status").hidden = true; }, fail);
+    };
+    $("logout").onclick = () => A.signOut(auth);
+  }
+
   function render() {
+    // reset ke baad purana token maanya nahi
+    const mine = saved && (saved.round || 0) === data.round ? saved.n : null;
     $("serving").textContent = data.serving || "-";
     $("last").textContent = data.last || "-";
     if (document.activeElement !== $("avg")) $("avg").value = data.avg;
@@ -110,13 +133,13 @@ async function start() {
     if (today() !== day) return location.reload();
     $("take").disabled = true;
     try {
-      const n = await runTransaction(db, async tx => {
+      const t = await runTransaction(db, async tx => {
         const d = { ...fresh, ...(await tx.get(ref)).data() };
         tx.set(ref, { ...d, last: d.last + 1 });
-        return d.last + 1;
+        return { day, n: d.last + 1, round: d.round };
       });
-      mine = n;
-      try { localStorage.setItem(KEY, JSON.stringify({ day, n })); } catch {}
+      saved = t;
+      try { localStorage.setItem(KEY, JSON.stringify(t)); } catch {}
       render();
     } catch (e) { fail(e); $("take").disabled = false; }
   };
@@ -132,6 +155,13 @@ async function start() {
       });
     } catch (e) { fail(e); }
     render();
+  };
+
+  $("reset").onclick = async () => {
+    if (today() !== day) return location.reload();
+    if (!confirm("Aaj ke saare token reset karein?")) return;
+    try { await setDoc(ref, { last: 0, serving: 0, avg: data.avg, round: Date.now() }); }
+    catch (e) { fail(e); }
   };
 
   $("avg").onchange = () => {
