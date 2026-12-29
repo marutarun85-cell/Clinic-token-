@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi-Latn">
+<html lang="hi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,36 +16,107 @@
   input{font-size:18px;width:80px;padding:8px;text-align:center}
   form input{width:100%;box-sizing:border-box;margin-bottom:10px}
   .plain{background:#fff;color:#a12;border:1px solid #a12;margin-top:10px}
+  .bar{display:flex;justify-content:space-between;align-items:center}
+  .bar button{width:auto;font-size:14px;padding:8px 12px;background:#fff;color:#0a7c70;border:1px solid #0a7c70}
+  .bar button[aria-pressed="true"]{background:#0a7c70;color:#fff}
+  .bar #gear{font-size:22px;padding:4px 10px}
   [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<h2 id="title">Clinic Token</h2>
-<div id="status" class="card">Connect ho raha hai...</div>
+<div class="bar">
+  <div><button type="button" data-lang="hi">हिंदी</button> <button type="button" data-lang="en">English</button></div>
+  <button type="button" id="gear" aria-expanded="false" hidden>&#9881;</button>
+</div>
+<h2 id="title" data-t="title"></h2>
+<div id="status" class="card"></div>
 
-<div class="card">Abhi chal raha token<div id="serving" class="big">-</div></div>
+  <div id="settings" class="card" hidden>
+    <b data-t="settings"></b>
+    <p id="who"></p>
+    <form id="account">
+      <input id="current" type="password" data-p="current" autocomplete="current-password">
+      <input id="newEmail" type="email" data-p="newEmail">
+      <button type="button" id="changeEmail" data-t="changeEmail"></button>
+      <br><br>
+      <input id="newPass" type="password" data-p="newPass" autocomplete="new-password">
+      <button type="button" id="changePass" data-t="changePass"></button>
+    </form>
+    <button type="button" id="mailReset" class="plain" data-t="mailReset"></button>
+    <button type="button" id="logout" class="plain" data-t="logout"></button>
+  </div>
+
+<div class="card"><span data-t="now"></span><div id="serving" class="big">-</div></div>
 
 <div id="patient">
-  <div class="card" id="myCard" hidden>Aapka token<div id="mine" class="big"></div><div id="wait"></div></div>
-  <button id="take" disabled>Token lo</button>
+  <div class="card" id="myCard" hidden><span data-t="mine"></span><div id="mine" class="big"></div><div id="wait"></div></div>
+  <button id="take" disabled data-t="take"></button>
 </div>
 
-<form id="login" class="card" hidden>Staff login<br><br>
-  <input id="email" type="email" placeholder="Email" required>
-  <input id="pass" type="password" placeholder="Password" required>
-  <button>Login</button>
+<form id="login" class="card" hidden><span data-t="staffLogin"></span><br><br>
+  <input id="email" type="email" data-p="email" required>
+  <input id="pass" type="password" data-p="password" required>
+  <button data-t="login"></button>
+  <button type="button" id="forgot" class="plain" data-t="forgot"></button>
 </form>
 
 <div id="staff" hidden>
-  <div class="card">Aakhri diya gaya token<div id="last" class="big">-</div></div>
-  <button id="next" disabled>Agla patient bulao</button>
-  <div class="card">Ek patient ka average time (minute)<br><br><input id="avg" type="number" min="1" max="120"></div>
-  <button id="reset" class="plain">Aaj ka reset</button>
-  <button id="logout" class="plain">Logout</button>
+  <div class="card"><span data-t="last"></span><div id="last" class="big">-</div></div>
+  <button id="next" disabled data-t="next"></button>
+  <div class="card"><span data-t="avg"></span><br><br><input id="avg" type="number" min="1" max="120"></div>
+  <button id="reset" class="plain" data-t="reset"></button>
 </div>
 
 <script type="module">
 const $ = id => document.getElementById(id);
+
+const T = {
+  hi: {
+    title: "क्लिनिक टोकन", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें",
+    staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
+    last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
+    settings: "सेटिंग्स", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
+    changePass: "पासवर्ड बदलें", mailReset: "पासवर्ड रीसेट लिंक ईमेल पर भेजें", logout: "लॉगआउट",
+    turn: "आपकी बारी है!", passed: "आपका नंबर निकल गया। रिसेप्शन पर पूछें।", first: "आप सबसे पहले हैं।", wait: n => "अनुमानित इंतज़ार: " + n + " मिनट",
+    failed: "नहीं हो पाया: ", wrongPass: "मौजूदा पासवर्ड गलत है", needEmail: "पहले ऊपर अपना ईमेल लिखें",
+    resetSent: "अगर इस ईमेल का खाता है तो रीसेट लिंक भेज दिया गया है। Spam फ़ोल्डर भी देखें।",
+    needNewEmail: "मौजूदा पासवर्ड और सही नया ईमेल लिखें", emailSent: "नए ईमेल पर लिंक भेजा है। उस पर क्लिक करने के बाद ईमेल बदलेगा, फिर नए ईमेल से लॉगिन करें।",
+    needNewPass: "मौजूदा पासवर्ड और कम से कम 6 अक्षर का नया पासवर्ड लिखें", passDone: "पासवर्ड बदल गया", confirmReset: "आज के सारे टोकन रीसेट करें?"
+  },
+  en: {
+    title: "Clinic Token", connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token",
+    staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
+    last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
+    settings: "Settings", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
+    changePass: "Change password", mailReset: "Email me a password reset link", logout: "Log out",
+    turn: "It is your turn!", passed: "Your number has passed. Please ask at reception.", first: "You are first in line.", wait: n => "Estimated wait: " + n + " minutes",
+    failed: "Could not do it: ", wrongPass: "current password is wrong", needEmail: "Enter your email above first",
+    resetSent: "If this email has an account, a reset link has been sent. Check the spam folder too.",
+    needNewEmail: "Enter your current password and a valid new email", emailSent: "A link was sent to the new email. The email changes after you click it, then log in with the new email.",
+    needNewPass: "Enter your current password and a new password of at least 6 characters", passDone: "Password changed", confirmReset: "Reset all of today's tokens?"
+  }
+};
+let lang = "hi";
+try { if (localStorage.getItem("clinicLang") === "en") lang = "en"; } catch {}
+const t = k => T[lang][k];
+let statusText = () => t("connect");
+let rerender = () => {};
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll("[data-p]").forEach(el => el.placeholder = t(el.dataset.p));
+  document.querySelectorAll("[data-lang]").forEach(el => el.setAttribute("aria-pressed", el.dataset.lang === lang));
+  $("gear").setAttribute("aria-label", t("settings"));
+  $("status").textContent = statusText();
+  rerender();
+}
+document.querySelectorAll("[data-lang]").forEach(el => el.onclick = () => {
+  lang = el.dataset.lang;
+  try { localStorage.setItem("clinicLang", lang); } catch {}
+  applyLang();
+});
+const openSettings = open => { $("settings").hidden = !open; $("gear").setAttribute("aria-expanded", open); };
+$("gear").onclick = () => openSettings($("settings").hidden);
 
 const firebaseConfig = {
   apiKey: "AIzaSyAT9JhtEkHOwONW0AA3mPO9N9KrGVFSu5E",
@@ -65,6 +136,7 @@ try {
 } catch {}
 if (lab) {
   const name = lab.split("-").map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
+  $("title").removeAttribute("data-t");
   $("title").textContent = name;
   document.title = name;
 }
@@ -73,7 +145,7 @@ const isStaff = location.hash === "#staff";
 $("patient").hidden = isStaff;
 window.addEventListener("hashchange", () => location.reload());
 
-const fail = e => { $("status").hidden = false; $("status").textContent = "Error: " + (e.code || e.message); };
+const fail = e => { statusText = () => t("error") + (e.code || e.message); $("status").hidden = false; $("status").textContent = statusText(); };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const KEY = lab ? "clinicToken_" + lab : "clinicToken";
 const readSaved = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.day === today() ? s : null; } catch { return null; } };
@@ -94,13 +166,58 @@ async function start() {
   if (isStaff) {
     const A = await import(base + "firebase-auth.js");
     const auth = A.getAuth();
-    A.onAuthStateChanged(auth, user => { $("login").hidden = !!user; $("staff").hidden = !user; });
+    A.onAuthStateChanged(auth, user => {
+      $("login").hidden = !!user;
+      $("staff").hidden = !user;
+      $("gear").hidden = !user;
+      if (!user) openSettings(false);
+      $("who").textContent = user ? user.email : "";
+      if (!user) $("account").reset();
+    });
     $("login").onsubmit = e => {
       e.preventDefault();
       A.signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value)
         .then(() => { $("pass").value = ""; $("status").hidden = true; }, fail);
     };
     $("logout").onclick = () => A.signOut(auth);
+
+    const tell = e => alert(t("failed") + (
+      e.code === "auth/invalid-credential" || e.code === "auth/wrong-password" ? t("wrongPass") : e.code || e.message));
+
+    const sendReset = email => A.sendPasswordResetEmail(auth, email)
+      .then(() => alert(t("resetSent")), tell);
+    $("forgot").onclick = () => {
+      const email = $("email").value.trim();
+      if (!email) return alert(t("needEmail"));
+      sendReset(email);
+    };
+    $("mailReset").onclick = () => sendReset(auth.currentUser.email);
+
+    // email/password badalne se pehle Firebase dobara password maangta hai
+    const confirmUser = () => A.reauthenticateWithCredential(auth.currentUser,
+      A.EmailAuthProvider.credential(auth.currentUser.email, $("current").value));
+
+    $("changeEmail").onclick = async () => {
+      const email = $("newEmail").value.trim();
+      if (!$("current").value || !email || !$("newEmail").checkValidity()) return alert(t("needNewEmail"));
+      try {
+        await confirmUser();
+        await A.verifyBeforeUpdateEmail(auth.currentUser, email);
+        $("account").reset();
+        alert(t("emailSent"));
+      } catch (e) { tell(e); }
+    };
+
+    $("changePass").onclick = async () => {
+      const pass = $("newPass").value;
+      if (!$("current").value || pass.length < 6) return alert(t("needNewPass"));
+      try {
+        await confirmUser();
+        await A.updatePassword(auth.currentUser, pass);
+        $("account").reset();
+        alert(t("passDone"));
+      } catch (e) { tell(e); }
+    };
   }
 
   function render() {
@@ -116,11 +233,13 @@ async function start() {
     $("mine").textContent = mine;
     const ahead = data.serving ? mine - data.serving : mine - 1;
     $("wait").textContent =
-      data.serving === mine ? "Aapki baari hai!" :
-      data.serving > mine ? "Aapka number nikal gaya. Reception par poochhein." :
-      ahead === 0 ? "Aap sabse pehle hain." :
-      "Andaazan wait: " + ahead * data.avg + " minute";
+      data.serving === mine ? t("turn") :
+      data.serving > mine ? t("passed") :
+      ahead === 0 ? t("first") :
+      t("wait")(ahead * data.avg);
   }
+
+  rerender = render;
 
   onSnapshot(ref, snap => {
     if (today() !== day) return location.reload();
@@ -159,7 +278,7 @@ async function start() {
 
   $("reset").onclick = async () => {
     if (today() !== day) return location.reload();
-    if (!confirm("Aaj ke saare token reset karein?")) return;
+    if (!confirm(t("confirmReset"))) return;
     try { await setDoc(ref, { last: 0, serving: 0, avg: data.avg, round: Date.now() }); }
     catch (e) { fail(e); }
   };
@@ -170,6 +289,7 @@ async function start() {
   };
 }
 
+applyLang();
 start().catch(fail);
 </script>
 </body>
