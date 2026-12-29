@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Token</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;padding:16px;text-align:center;background:#f4f7f8;color:#123}
+  .card{background:#fff;border-radius:14px;padding:18px;margin:12px 0;box-shadow:0 1px 4px #0002}
+  .big{font-size:56px;font-weight:700;margin:6px 0}
+  button{width:100%;font-size:18px;padding:14px;border:0;border-radius:10px;background:#0a7c70;color:#fff}
+  button:disabled{opacity:.5}
+  input{font-size:18px;width:80px;padding:8px;text-align:center}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h2>Clinic Token</h2>
+<div id="status" class="card">Connect ho raha hai...</div>
+
+<div class="card">Abhi chal raha token<div id="serving" class="big">-</div></div>
+
+<div id="patient">
+  <div class="card" id="myCard" hidden>Aapka token<div id="mine" class="big"></div><div id="wait"></div></div>
+  <button id="take" disabled>Token lo</button>
+</div>
+
+<div id="staff" hidden>
+  <div class="card">Aakhri diya gaya token<div id="last" class="big">-</div></div>
+  <button id="next" disabled>Agla patient bulao</button>
+  <div class="card">Ek patient ka average time (minute)<br><br><input id="avg" type="number" min="1" max="120"></div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAT9JhtEkHOwONW0AA3mPO9N9KrGVFSu5E",
+  authDomain: "clinic-token-6dd68.firebaseapp.com",
+  projectId: "clinic-token-6dd68",
+  storageBucket: "clinic-token-6dd68.firebasestorage.app",
+  messagingSenderId: "922453396780",
+  appId: "1:922453396780:web:de7b813736c5f4037bb089"
+};
+
+const isStaff = location.hash === "#staff";
+$("staff").hidden = !isStaff;
+$("patient").hidden = isStaff;
+window.addEventListener("hashchange", () => location.reload());
+
+const fail = e => { $("status").hidden = false; $("status").textContent = "Error: " + (e.code || e.message); };
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+const KEY = "clinicToken";
+const readMine = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.day === today() ? s.n : null; } catch { return null; } };
+let mine = readMine();
+
+async function start() {
+  if (firebaseConfig.projectId === "PASTE") throw new Error("Firebase config abhi paste nahi hua");
+  const base = "https://www.gstatic.com/firebasejs/13.5.1/";
+  const { initializeApp } = await import(base + "firebase-app.js");
+  const { getFirestore, doc, onSnapshot, runTransaction, setDoc } = await import(base + "firebase-firestore.js");
+
+  const db = getFirestore(initializeApp(firebaseConfig));
+  const day = today();
+  const ref = doc(db, "queues", day);
+  const fresh = { last: 0, serving: 0, avg: 5 };
+  let data = fresh;
+
+  function render() {
+    $("serving").textContent = data.serving || "-";
+    $("last").textContent = data.last || "-";
+    if (document.activeElement !== $("avg")) $("avg").value = data.avg;
+    $("next").disabled = data.serving >= data.last;
+    $("myCard").hidden = !mine;
+    $("take").disabled = !!mine;
+    if (!mine) return;
+    $("mine").textContent = mine;
+    const ahead = data.serving ? mine - data.serving : mine - 1;
+    $("wait").textContent =
+      data.serving === mine ? "Aapki baari hai!" :
+      data.serving > mine ? "Aapka number nikal gaya. Reception par poochhein." :
+      ahead === 0 ? "Aap sabse pehle hain." :
+      "Andaazan wait: " + ahead * data.avg + " minute";
+  }
+
+  onSnapshot(ref, snap => {
+    if (today() !== day) return location.reload();
+    data = { ...fresh, ...snap.data() };
+    $("status").hidden = !snap.metadata.fromCache;
+    render();
+  }, fail);
+
+  $("take").onclick = async () => {
+    if (today() !== day) return location.reload();
+    $("take").disabled = true;
+    try {
+      const n = await runTransaction(db, async tx => {
+        const d = { ...fresh, ...(await tx.get(ref)).data() };
+        tx.set(ref, { ...d, last: d.last + 1 });
+        return d.last + 1;
+      });
+      mine = n;
+      try { localStorage.setItem(KEY, JSON.stringify({ day, n })); } catch {}
+      render();
+    } catch (e) { fail(e); $("take").disabled = false; }
+  };
+
+  $("next").onclick = async () => {
+    if (today() !== day) return location.reload();
+    $("next").disabled = true;
+    const seen = data.serving;
+    try {
+      await runTransaction(db, async tx => {
+        const d = { ...fresh, ...(await tx.get(ref)).data() };
+        if (d.serving === seen && d.serving < d.last) tx.set(ref, { ...d, serving: d.serving + 1 });
+      });
+    } catch (e) { fail(e); }
+    render();
+  };
+
+  $("avg").onchange = () => {
+    const v = Number($("avg").value);
+    if (v >= 1 && v <= 120) setDoc(ref, { avg: v }, { merge: true }).catch(fail);
+  };
+}
+
+start().catch(fail);
+</script>
+</body>
+</html>
