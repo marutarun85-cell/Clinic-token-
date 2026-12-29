@@ -29,6 +29,8 @@
   #guide ol{margin:8px 0 0;padding-left:22px}
   .show{display:block;text-align:left;margin:0 0 10px;font-size:15px}
   form .show input{width:auto;margin:0 6px 0 0}
+  .warn{background:#faeeda;color:#633806}
+  #desk select,#desk input{margin-top:8px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -39,6 +41,8 @@
 </div>
 <h2 id="title" data-t="title"></h2>
 <div id="status" class="card"></div>
+<div id="offline" class="card warn" role="alert" data-t="offline" hidden></div>
+<div id="notice" class="card warn" hidden></div>
 
   <div id="settings" class="card" hidden>
     <a id="switch" href="#staff" data-t="staffLogin"></a>
@@ -90,6 +94,13 @@
 </form>
 
 <div id="staff" hidden>
+  <div id="desk" class="card">
+    <button type="button" id="openToggle"></button><br><br>
+    <label for="limit" data-t="limit"></label><br><input id="limit" type="number" min="0" max="999"><br><br>
+    <label for="msg" data-t="msgLabel"></label><br>
+    <select id="msg"><option value="" data-t="none"></option><option value="late" data-t="late"></option><option value="lunch" data-t="lunch"></option></select>
+  </div>
+  <div class="card"><b data-t="summary"></b><p id="sum"></p></div>
   <div class="card"><span data-t="last"></span><div id="last" class="big">-</div></div>
   <button id="next" disabled data-t="next"></button>
   <button id="skip" class="second" data-t="skip" disabled></button>
@@ -110,7 +121,7 @@ const T = {
   hi: {
     title: "क्लिनिक टोकन", show: "पासवर्ड दिखाएँ", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", skip: "नहीं आया, बाद में बुलाएँ", give: "बिना फ़ोन वाले को टोकन दें", later: "बाद में बुलाने वाले", call: "बुलाएँ",
     given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
-    staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
+    offline: "इंटरनेट बंद है। दिख रहा नंबर पुराना हो सकता है।", closed: "अभी टोकन बंद है", full: "आज के टोकन पूरे हो गए", max: "इस phone से आज 3 टोकन ले चुके हैं। काउंटर पर पूछें।", stop: "नए टोकन बंद करें", resume: "टोकन चालू करें", limit: "आज की टोकन सीमा (0 = कोई सीमा नहीं)", msgLabel: "मरीज़ों को संदेश", none: "कोई संदेश नहीं", late: "डॉक्टर देर से आएँगे", lunch: "लंच ब्रेक चल रहा है", summary: "आज का हिसाब", sum: (a,c,n) => `टोकन: ${a} | कैंसल: ${c} | नहीं आए: ${n}`, staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
     settings: "सेटिंग्स", help: "मदद / संपर्क", mail: "ईमेल करें", phone: "संपर्क नंबर", savePhone: "संपर्क नंबर सेव करें", phoneDone: "नंबर सेव हो गया", badPhone: "सही नंबर लिखें (10 से 13 अंक), या हटाने के लिए खाली छोड़ें", noContact: "संपर्क नंबर जल्द जोड़ा जाएगा।", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
     changePass: "पासवर्ड बदलें", mailReset: "पासवर्ड रीसेट लिंक ईमेल पर भेजें", logout: "लॉगआउट",
@@ -123,7 +134,7 @@ const T = {
   en: {
     title: "Clinic Token", show: "Show password", patientScreen: "Back to patient screen", skip: "Not here, call later", give: "Give token (no phone)", later: "To call later", call: "Call",
     given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
-    staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
+    offline: "You are offline. The number shown may be old.", closed: "Tokens are closed", full: "Today's tokens are full", max: "This phone has taken 3 tokens today. Ask at the counter.", stop: "Stop new tokens", resume: "Start tokens", limit: "Today's token limit (0 = no limit)", msgLabel: "Message to patients", none: "No message", late: "Doctor is running late", lunch: "Lunch break", summary: "Today's summary", sum: (a,c,n) => `Tokens: ${a} | Cancelled: ${c} | Did not come: ${n}`, staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
     settings: "Settings", help: "Help / Contact", mail: "Email us", phone: "Contact number", savePhone: "Save contact number", phoneDone: "Number saved", badPhone: "Enter a valid number (10 to 13 digits), or leave it empty to remove it", noContact: "Contact number will be added soon.", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
     changePass: "Change password", mailReset: "Email me a password reset link", logout: "Log out",
@@ -248,7 +259,7 @@ async function start() {
   const day = today();
   const ref = doc(db, "queues", lab ? lab + "_" + day : day);
   const fresh = { last: 0, serving: 0, avg: 5, round: 0 };
-  let data = fresh;
+  let data = fresh, S = {}, stale = false;
   const A = await import(base + "firebase-auth.js");
 
   // मरीज़ के phone की अपनी पहचान (बिना OTP/email), ताकि वही अपना token cancel कर सके
@@ -318,7 +329,15 @@ async function start() {
 
   // contact number database mein: staff app se hi badal sakta hai
   const contactRef = doc(db, "settings", lab || "main");
+  const save = v => setDoc(contactRef, v, { merge: true }).catch(e => { alert(t("failed") + (e.code || e.message)); render(); });
+  $("openToggle").onclick = () => save({ closed: !S.closed });
+  $("limit").onchange = () => { const v = Number($("limit").value); if (Number.isInteger(v) && v >= 0 && v <= 999) save({ limit: v }); };
+  $("msg").onchange = () => save({ msg: $("msg").value });
+  addEventListener("online", () => rerender());
+  addEventListener("offline", () => rerender());
   onSnapshot(contactRef, snap => {
+    S = snap.data() || {};
+    rerender();
     const phone = snap.data()?.phone ?? CONTACT_PHONE;
     showContact(phone);
     if (document.activeElement !== $("phone")) $("phone").value = phone;
@@ -327,7 +346,7 @@ async function start() {
     e.preventDefault();
     const phone = $("phone").value.replace(/[\s-]/g, "");
     if (phone && !/^\+?\d{10,13}$/.test(phone)) return alert(t("badPhone"));
-    try { await setDoc(contactRef, { phone }); alert(t("phoneDone")); }
+    try { await setDoc(contactRef, { phone }, { merge: true }); alert(t("phoneDone")); }
     catch (err) { alert(t("failed") + (err.code || err.message)); }
   };
 
@@ -337,6 +356,17 @@ async function start() {
   const nextOpen = d => { for (let n = d.serving + 1; n <= d.last; n++) if (!(d.cancelled || []).includes(n)) return n; return 0; };
 
   function render() {
+    const off = !navigator.onLine || stale;
+    $("offline").hidden = !off;
+    $("notice").hidden = !["late","lunch"].includes(S.msg);
+    if (!$("notice").hidden) $("notice").textContent = t(S.msg);
+    const full = S.limit > 0 && data.last >= S.limit;
+    $("openToggle").textContent = t(S.closed ? "resume" : "stop");
+    if (document.activeElement !== $("limit")) $("limit").value = S.limit || 0;
+    $("msg").value = S.msg || "";
+    const gone = data.cancelled || [];
+    $("sum").textContent = t("sum")(data.last, gone.length, (data.skipped || []).filter(n => !gone.includes(n)).length);
+    $("take").textContent = t(S.closed ? "closed" : full ? "full" : "take");
     // reset ke baad purana token maanya nahi
     const mine = saved && (saved.round || 0) === data.round && !(data.cancelled || []).includes(saved.n) ? saved.n : null;
     const current = data.recall || data.serving;
@@ -356,7 +386,7 @@ async function start() {
     $("next").disabled = !nextOpen(data);
     $("myCard").hidden = !mine;
     $("alert").hidden = true;
-    $("take").disabled = !!mine;
+    $("take").disabled = !!mine || !!S.closed || full || off;
     keepAwake(!isStaff && !!mine && (mine >= data.serving || data.recall === mine || skipped.includes(mine)));
     if (!mine) return;
     $("mine").textContent = mine;
@@ -407,10 +437,11 @@ async function start() {
     $("cancel").disabled = false;
   };
 
-  onSnapshot(ref, snap => {
+  onSnapshot(ref, { includeMetadataChanges: true }, snap => {
     if (today() !== day) return location.reload();
     data = { ...fresh, ...snap.data() };
-    $("status").hidden = !snap.metadata.fromCache;
+    stale = snap.metadata.fromCache;
+    $("status").hidden = true;
     render();
   }, fail);
 
@@ -421,6 +452,12 @@ async function start() {
       const uid = await patientId();
       const t = await runTransaction(db, async tx => {
         const d = { ...fresh, ...(await tx.get(ref)).data() };
+        const cfg = (await tx.get(contactRef)).data() || {};
+        const me = doc(ref, "phones", uid);
+        const count = (await tx.get(me)).data()?.count || 0;
+        const stop = cfg.closed ? "closed" : cfg.limit > 0 && d.last >= cfg.limit ? "full" : count >= 3 ? "max" : "";
+        if (stop) throw { stop };
+        tx.set(me, { count: count + 1 });
         tx.set(ref, { ...d, last: d.last + 1 });
         tx.set(doc(ref, "owners", d.round + "_" + (d.last + 1)), { uid });
         return { day, n: d.last + 1, round: d.round };
@@ -428,7 +465,7 @@ async function start() {
       saved = t;
       try { localStorage.setItem(KEY, JSON.stringify(t)); } catch {}
       render();
-    } catch (e) { fail(e); $("take").disabled = false; }
+    } catch (e) { if (e.stop) alert(T[lang][e.stop]); else fail(e); render(); }
   };
 
   $("next").onclick = async () => {
