@@ -284,12 +284,16 @@ async function start() {
     $("cancel").hidden = current === mine || !(mine > data.serving || skipped.includes(mine));
     const gap = waiting(data, data.serving, mine);
     const ahead = data.serving ? gap : waiting(data, 0, mine - 1);
+    // "nahi aaya" list mein hai to abhi bulaya nahi maana jayega
+    const called = current === mine && !skipped.includes(mine);
+    // bulawa hat gaya to yaad mitao, taaki dobara bulane par phir ghanti baje
+    if (!called && alerted === "turn" + mine + data.round) alerted = "";
     if (!isStaff) {
-      if (current === mine) { $("alert").textContent = t("turn"); $("alert").hidden = false; ring("turn" + mine + data.round); }
+      if (called) { $("alert").textContent = t("turn"); $("alert").hidden = false; ring("turn" + mine + data.round); }
       else if (data.serving && mine > data.serving && gap <= Number($("alertAt").value)) { $("alert").textContent = t("soon")(gap); $("alert").hidden = false; ring("soon" + mine + data.round); }
     }
     $("wait").textContent =
-      current === mine ? t("turn") :
+      called ? t("turn") :
       skipped.includes(mine) ? t("held") :
       data.serving > mine ? t("passed") :
       ahead === 0 ? t("first") :
