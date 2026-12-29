@@ -25,6 +25,8 @@
   .second{background:#fff;color:#0a7c70;border:1px solid #0a7c70;margin-top:10px}
   #alert{background:#faeeda;color:#633806;font-size:20px}
   #skipped button{margin-top:8px}
+  #guide{background:#e6f1fb;color:#0c447c;text-align:left;font-size:15px}
+  #guide ol{margin:8px 0 0;padding-left:22px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -54,6 +56,7 @@
 <div class="card"><span data-t="now"></span><div id="serving" class="big">-</div></div>
 
 <div id="patient">
+  <div id="guide" class="card"><b data-t="howTitle"></b><ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol></div>
   <div id="alert" class="card" role="alert" hidden></div>
   <div class="card" id="myCard" hidden><span data-t="mine"></span><div id="mine" class="big"></div><div id="wait"></div><button type="button" id="cancel" class="plain" data-t="cancel" hidden></button></div>
   <div class="card"><label for="alertAt" data-t="alertAt"></label> <select id="alertAt"><option>2</option><option>3</option><option>5</option></select></div>
@@ -85,7 +88,7 @@ const $ = id => document.getElementById(id);
 const T = {
   hi: {
     title: "क्लिनिक टोकन", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", skip: "नहीं आया, बाद में बुलाएँ", give: "बिना फ़ोन वाले को टोकन दें", later: "बाद में बुलाने वाले", call: "बुलाएँ",
-    given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
+    given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
     staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
     settings: "सेटिंग्स", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
@@ -98,7 +101,7 @@ const T = {
   },
   en: {
     title: "Clinic Token", patientScreen: "Back to patient screen", skip: "Not here, call later", give: "Give token (no phone)", later: "To call later", call: "Call",
-    given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
+    given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
     staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
     settings: "Settings", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
