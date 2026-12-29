@@ -211,6 +211,22 @@ function ring(key) {
   o.frequency.value = 880; o.connect(audio.destination);
   o.start(); o.stop(audio.currentTime + 0.6);
 }
+// token rehne tak screen on rakho, taaki alert miss na ho
+let lock = null, awake = false, asking = false;
+async function keepAwake(on) {
+  awake = on;
+  if (!on) { lock?.release().catch(() => {}); lock = null; return; }
+  if (asking || document.hidden || (lock && !lock.released)) return;
+  asking = true;
+  try {
+    lock = await navigator.wakeLock?.request("screen");
+    if (!awake) { lock?.release().catch(() => {}); lock = null; }
+  } catch {} // battery saver me phone mana kar sakta hai
+  asking = false;
+}
+// app par wapas aane par dobara lagao
+document.addEventListener("visibilitychange", () => { if (!document.hidden && awake) keepAwake(true); });
+
 $("patient").hidden = isStaff;
 try { const v = localStorage.getItem("clinicAlertAt"); if (["2", "3", "5"].includes(v)) $("alertAt").value = v; } catch {}
 if (isStaff) { $("switch").href = "#"; $("switch").dataset.t = "patientScreen"; }
@@ -341,6 +357,7 @@ async function start() {
     $("myCard").hidden = !mine;
     $("alert").hidden = true;
     $("take").disabled = !!mine;
+    keepAwake(!isStaff && !!mine && (mine >= data.serving || data.recall === mine || skipped.includes(mine)));
     if (!mine) return;
     $("mine").textContent = mine;
     $("cancel").hidden = current === mine || !(mine > data.serving || skipped.includes(mine));
