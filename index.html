@@ -20,8 +20,8 @@
   .bar{display:flex;justify-content:space-between;align-items:center}
   .bar button{width:auto;font-size:14px;padding:8px 12px;background:#fff;color:#0a7c70;border:1px solid #0a7c70}
   .bar button[aria-pressed="true"]{background:#0a7c70;color:#fff}
-  .bar #gear{font-size:22px;padding:4px 10px}
-  #switch{display:block;margin-top:40px;padding:12px;border:1px solid #0a7c70;border-radius:10px;background:#fff;color:#0a7c70;text-decoration:none}
+  .bar #gear{font-size:24px;padding:4px 12px}
+  #switch,#contact a{display:block;margin-top:10px;font-size:18px;padding:12px;border:1px solid #0a7c70;border-radius:10px;background:#fff;color:#0a7c70;text-decoration:none}
   .second{background:#fff;color:#0a7c70;border:1px solid #0a7c70;margin-top:10px}
   #alert{background:#faeeda;color:#633806;font-size:20px}
   #skipped button{margin-top:8px}
@@ -33,12 +33,22 @@
 <body>
 <div class="bar">
   <div><button type="button" data-lang="hi">हिंदी</button> <button type="button" data-lang="en">English</button></div>
-  <button type="button" id="gear" aria-expanded="false" hidden>&#9881;</button>
+  <button type="button" id="gear" aria-expanded="false">&#9776;</button>
 </div>
 <h2 id="title" data-t="title"></h2>
 <div id="status" class="card"></div>
 
   <div id="settings" class="card" hidden>
+    <a id="switch" href="#staff" data-t="staffLogin"></a>
+    <button type="button" id="help" class="second" data-t="help" aria-expanded="false"></button>
+    <div id="contact" hidden>
+      <ol style="text-align:left"><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
+      <a id="callLink" data-t="call" hidden></a>
+      <a id="mailLink" data-t="mail" hidden></a>
+      <p id="noContact" data-t="noContact"></p>
+    </div>
+    <div id="accountBox" hidden>
+    <hr>
     <b data-t="settings"></b>
     <p id="who"></p>
     <form id="account">
@@ -51,6 +61,7 @@
     </form>
     <button type="button" id="mailReset" class="plain" data-t="mailReset"></button>
     <button type="button" id="logout" class="plain" data-t="logout"></button>
+    </div>
   </div>
 
 <div class="card"><span data-t="now"></span><div id="serving" class="big">-</div></div>
@@ -80,9 +91,11 @@
   <button id="reset" class="plain" data-t="reset"></button>
 </div>
 
-<a id="switch" href="#staff" data-t="staffLogin"></a>
-
 <script type="module">
+// SAMPARK: apna number aur email baad mein inhi "" ke beech likhein
+const CONTACT_PHONE = "";
+const CONTACT_EMAIL = "";
+
 const $ = id => document.getElementById(id);
 
 const T = {
@@ -91,7 +104,7 @@ const T = {
     given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
     staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
-    settings: "सेटिंग्स", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
+    settings: "सेटिंग्स", help: "मदद / संपर्क", mail: "ईमेल करें", noContact: "संपर्क नंबर जल्द जोड़ा जाएगा।", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
     changePass: "पासवर्ड बदलें", mailReset: "पासवर्ड रीसेट लिंक ईमेल पर भेजें", logout: "लॉगआउट",
     turn: "आपकी बारी है!", passed: "आपका नंबर निकल गया। रिसेप्शन पर पूछें।", first: "आप सबसे पहले हैं।", wait: n => "अनुमानित इंतज़ार: " + [n >= 60 && Math.floor(n / 60) + (n < 120 ? " घंटा" : " घंटे"), n % 60 && n % 60 + " मिनट"].filter(Boolean).join(" "),
     failed: "नहीं हो पाया: ", wrongPass: "मौजूदा पासवर्ड गलत है", needEmail: "पहले ऊपर अपना ईमेल लिखें",
@@ -104,7 +117,7 @@ const T = {
     given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
     staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
-    settings: "Settings", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
+    settings: "Settings", help: "Help / Contact", mail: "Email us", noContact: "Contact number will be added soon.", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
     changePass: "Change password", mailReset: "Email me a password reset link", logout: "Log out",
     turn: "It is your turn!", passed: "Your number has passed. Please ask at reception.", first: "You are first in line.", wait: n => "Estimated wait: " + [n >= 60 && Math.floor(n / 60) + " hr", n % 60 && n % 60 + " min"].filter(Boolean).join(" "),
     failed: "Could not do it: ", wrongPass: "current password is wrong", needEmail: "Enter your email above first",
@@ -123,7 +136,7 @@ function applyLang() {
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
   document.querySelectorAll("[data-p]").forEach(el => el.placeholder = t(el.dataset.p));
   document.querySelectorAll("[data-lang]").forEach(el => el.setAttribute("aria-pressed", el.dataset.lang === lang));
-  $("gear").setAttribute("aria-label", t("settings"));
+  $("gear").setAttribute("aria-label", "Menu");
   $("status").textContent = statusText();
   rerender();
 }
@@ -134,6 +147,13 @@ document.querySelectorAll("[data-lang]").forEach(el => el.onclick = () => {
 });
 const openSettings = open => { $("settings").hidden = !open; $("gear").setAttribute("aria-expanded", open); };
 $("gear").onclick = () => openSettings($("settings").hidden);
+$("help").onclick = () => {
+  $("contact").hidden = !$("contact").hidden;
+  $("help").setAttribute("aria-expanded", !$("contact").hidden);
+};
+if (CONTACT_PHONE) { $("callLink").href = "tel:" + CONTACT_PHONE; $("callLink").hidden = false; }
+if (CONTACT_EMAIL) { $("mailLink").href = "mailto:" + CONTACT_EMAIL; $("mailLink").hidden = false; }
+$("noContact").hidden = !!(CONTACT_PHONE || CONTACT_EMAIL);
 
 const firebaseConfig = {
   apiKey: "AIzaSyAT9JhtEkHOwONW0AA3mPO9N9KrGVFSu5E",
@@ -202,8 +222,8 @@ async function start() {
     A.onAuthStateChanged(auth, user => {
       $("login").hidden = !!user;
       $("staff").hidden = !user;
-      $("gear").hidden = !user;
-      if (!user) openSettings(false);
+      $("accountBox").hidden = !user;
+      openSettings(false);
       $("who").textContent = user ? user.email : "";
       if (!user) $("account").reset();
     });
