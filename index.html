@@ -378,6 +378,21 @@ async function start() {
   };
 }
 
+// auto update: nayi file upload ho to patient aur TV screen khud reload ho
+if (!isStaff) {
+  const read = () => fetch(location.pathname, { cache: "no-store" }).then(r => r.ok ? r.text() : null).catch(() => null);
+  let first = null;
+  read().then(v => first = v);
+  const check = async () => {
+    const v = await read();
+    if (!v) return;
+    if (first === null) first = v;
+    else if (v !== first) location.reload();
+  };
+  setInterval(check, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+}
+
 applyLang();
 start().catch(fail);
 </script>
