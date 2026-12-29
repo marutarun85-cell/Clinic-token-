@@ -222,9 +222,18 @@ async function start() {
   const ref = doc(db, "queues", lab ? lab + "_" + day : day);
   const fresh = { last: 0, serving: 0, avg: 5, round: 0 };
   let data = fresh;
+  const A = await import(base + "firebase-auth.js");
+
+  // मरीज़ के phone की अपनी पहचान (बिना OTP/email), ताकि वही अपना token cancel कर सके
+  let patientAuth;
+  const patientId = async () => {
+    patientAuth ||= A.getAuth(db.app);
+    await patientAuth.authStateReady();
+    if (!patientAuth.currentUser) await A.signInAnonymously(patientAuth);
+    return patientAuth.currentUser.uid;
+  };
 
   if (isStaff) {
-    const A = await import(base + "firebase-auth.js");
     // login yaad nahi rakhna: har baar password poochho
     const auth = A.initializeAuth(db.app, { persistence: A.inMemoryPersistence });
     A.onAuthStateChanged(auth, user => {
@@ -356,6 +365,7 @@ async function start() {
     const { n, round } = saved;
     $("cancel").disabled = true;
     try {
+      await patientId();
       await runTransaction(db, async tx => {
         const d = { ...fresh, ...(await tx.get(ref)).data() };
         if (d.round !== round || (d.cancelled || []).includes(n)) return;
@@ -380,9 +390,11 @@ async function start() {
     if (today() !== day) return location.reload();
     $("take").disabled = true;
     try {
+      const uid = await patientId();
       const t = await runTransaction(db, async tx => {
         const d = { ...fresh, ...(await tx.get(ref)).data() };
         tx.set(ref, { ...d, last: d.last + 1 });
+        tx.set(doc(ref, "owners", d.round + "_" + (d.last + 1)), { uid });
         return { day, n: d.last + 1, round: d.round };
       });
       saved = t;
