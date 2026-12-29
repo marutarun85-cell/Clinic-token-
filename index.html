@@ -27,6 +27,8 @@
   #skipped button{margin-top:8px}
   #guide{background:#e6f1fb;color:#0c447c;text-align:left;font-size:15px}
   #guide ol{margin:8px 0 0;padding-left:22px}
+  .show{display:block;text-align:left;margin:0 0 10px;font-size:15px}
+  form .show input{width:auto;margin:0 6px 0 0}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -61,6 +63,7 @@
       <button type="button" id="changeEmail" data-t="changeEmail"></button>
       <br><br>
       <input id="newPass" type="password" data-p="newPass" autocomplete="new-password">
+      <label class="show"><input type="checkbox" data-show="current newPass"> <span data-t="show"></span></label>
       <button type="button" id="changePass" data-t="changePass"></button>
     </form>
     <button type="button" id="mailReset" class="plain" data-t="mailReset"></button>
@@ -81,6 +84,7 @@
 <form id="login" class="card" hidden><span data-t="staffLogin"></span><br><br>
   <input id="email" type="email" data-p="email" required>
   <input id="pass" type="password" data-p="password" required>
+  <label class="show"><input type="checkbox" data-show="pass"> <span data-t="show"></span></label>
   <button data-t="login"></button>
   <button type="button" id="forgot" class="plain" data-t="forgot"></button>
 </form>
@@ -104,7 +108,7 @@ const $ = id => document.getElementById(id);
 
 const T = {
   hi: {
-    title: "क्लिनिक टोकन", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", skip: "नहीं आया, बाद में बुलाएँ", give: "बिना फ़ोन वाले को टोकन दें", later: "बाद में बुलाने वाले", call: "बुलाएँ",
+    title: "क्लिनिक टोकन", show: "पासवर्ड दिखाएँ", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", skip: "नहीं आया, बाद में बुलाएँ", give: "बिना फ़ोन वाले को टोकन दें", later: "बाद में बुलाने वाले", call: "बुलाएँ",
     given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
     staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
@@ -117,7 +121,7 @@ const T = {
     needNewPass: "मौजूदा पासवर्ड और कम से कम 6 अक्षर का नया पासवर्ड लिखें", passDone: "पासवर्ड बदल गया", confirmReset: "आज के सारे टोकन रीसेट करें?"
   },
   en: {
-    title: "Clinic Token", patientScreen: "Back to patient screen", skip: "Not here, call later", give: "Give token (no phone)", later: "To call later", call: "Call",
+    title: "Clinic Token", show: "Show password", patientScreen: "Back to patient screen", skip: "Not here, call later", give: "Give token (no phone)", later: "To call later", call: "Call",
     given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
     staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
@@ -148,6 +152,13 @@ document.querySelectorAll("[data-lang]").forEach(el => el.onclick = () => {
   lang = el.dataset.lang;
   try { localStorage.setItem("clinicLang", lang); } catch {}
   applyLang();
+});
+// password dikhane / chhupane wala tick
+const showPass = box => box.dataset.show.split(" ").forEach(id => $(id).type = box.checked ? "text" : "password");
+document.querySelectorAll("[data-show]").forEach(box => {
+  box.onchange = () => showPass(box);
+  // form reset hone par password phir chhup jaye
+  box.form.addEventListener("reset", () => setTimeout(() => showPass(box)));
 });
 const openSettings = open => { $("settings").hidden = !open; $("gear").setAttribute("aria-expanded", open); };
 $("gear").onclick = () => openSettings($("settings").hidden);
@@ -246,7 +257,7 @@ async function start() {
     $("login").onsubmit = e => {
       e.preventDefault();
       A.signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value)
-        .then(() => { $("pass").value = ""; $("status").hidden = true; }, fail);
+        .then(() => { $("login").reset(); $("status").hidden = true; }, fail);
     };
     $("logout").onclick = () => A.signOut(auth);
 
