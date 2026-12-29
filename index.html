@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<h2>Clinic Token</h2>
+<h2 id="title">Clinic Token</h2>
 <div id="status" class="card">Connect ho raha hai...</div>
 
 <div class="card">Abhi chal raha token<div id="serving" class="big">-</div></div>
@@ -46,6 +46,19 @@ const firebaseConfig = {
   appId: "1:922453396780:web:de7b813736c5f4037bb089"
 };
 
+// ?lab=sharma-lab : har lab ka alag naam aur alag token line
+const clean = v => (v || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+let lab = clean(new URLSearchParams(location.search).get("lab"));
+try {
+  if (lab) localStorage.setItem("clinicLab", lab);
+  else if (matchMedia("(display-mode: standalone)").matches) lab = clean(localStorage.getItem("clinicLab"));
+} catch {}
+if (lab) {
+  const name = lab.split("-").map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
+  $("title").textContent = name;
+  document.title = name;
+}
+
 const isStaff = location.hash === "#staff";
 $("staff").hidden = !isStaff;
 $("patient").hidden = isStaff;
@@ -53,7 +66,7 @@ window.addEventListener("hashchange", () => location.reload());
 
 const fail = e => { $("status").hidden = false; $("status").textContent = "Error: " + (e.code || e.message); };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-const KEY = "clinicToken";
+const KEY = lab ? "clinicToken_" + lab : "clinicToken";
 const readMine = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.day === today() ? s.n : null; } catch { return null; } };
 let mine = readMine();
 
@@ -65,7 +78,7 @@ async function start() {
 
   const db = getFirestore(initializeApp(firebaseConfig));
   const day = today();
-  const ref = doc(db, "queues", day);
+  const ref = doc(db, "queues", lab ? lab + "_" + day : day);
   const fresh = { last: 0, serving: 0, avg: 5 };
   let data = fresh;
 
