@@ -50,7 +50,11 @@
     <div id="accountBox" hidden>
     <hr>
     <b data-t="settings"></b>
-    <p id="who"></p>
+    <form id="contactForm">
+      <input id="phone" type="tel" data-p="phone">
+      <button data-t="savePhone"></button>
+    </form>
+    <br>
     <form id="account">
       <input id="current" type="password" data-p="current" autocomplete="current-password">
       <input id="newEmail" type="email" data-p="newEmail">
@@ -104,7 +108,7 @@ const T = {
     given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
     staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
-    settings: "सेटिंग्स", help: "मदद / संपर्क", mail: "ईमेल करें", noContact: "संपर्क नंबर जल्द जोड़ा जाएगा।", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
+    settings: "सेटिंग्स", help: "मदद / संपर्क", mail: "ईमेल करें", phone: "संपर्क नंबर", savePhone: "संपर्क नंबर सेव करें", phoneDone: "नंबर सेव हो गया", badPhone: "सही नंबर लिखें (10 से 13 अंक), या हटाने के लिए खाली छोड़ें", noContact: "संपर्क नंबर जल्द जोड़ा जाएगा।", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
     changePass: "पासवर्ड बदलें", mailReset: "पासवर्ड रीसेट लिंक ईमेल पर भेजें", logout: "लॉगआउट",
     turn: "आपकी बारी है!", passed: "आपका नंबर निकल गया। रिसेप्शन पर पूछें।", first: "आप सबसे पहले हैं।", wait: n => "अनुमानित इंतज़ार: " + [n >= 60 && Math.floor(n / 60) + (n < 120 ? " घंटा" : " घंटे"), n % 60 && n % 60 + " मिनट"].filter(Boolean).join(" "),
     failed: "नहीं हो पाया: ", wrongPass: "मौजूदा पासवर्ड गलत है", needEmail: "पहले ऊपर अपना ईमेल लिखें",
@@ -117,7 +121,7 @@ const T = {
     given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
     staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
-    settings: "Settings", help: "Help / Contact", mail: "Email us", noContact: "Contact number will be added soon.", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
+    settings: "Settings", help: "Help / Contact", mail: "Email us", phone: "Contact number", savePhone: "Save contact number", phoneDone: "Number saved", badPhone: "Enter a valid number (10 to 13 digits), or leave it empty to remove it", noContact: "Contact number will be added soon.", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
     changePass: "Change password", mailReset: "Email me a password reset link", logout: "Log out",
     turn: "It is your turn!", passed: "Your number has passed. Please ask at reception.", first: "You are first in line.", wait: n => "Estimated wait: " + [n >= 60 && Math.floor(n / 60) + " hr", n % 60 && n % 60 + " min"].filter(Boolean).join(" "),
     failed: "Could not do it: ", wrongPass: "current password is wrong", needEmail: "Enter your email above first",
@@ -151,9 +155,13 @@ $("help").onclick = () => {
   $("contact").hidden = !$("contact").hidden;
   $("help").setAttribute("aria-expanded", !$("contact").hidden);
 };
-if (CONTACT_PHONE) { $("callLink").href = "tel:" + CONTACT_PHONE; $("callLink").hidden = false; }
+function showContact(phone) {
+  $("callLink").href = "tel:" + phone;
+  $("callLink").hidden = !phone;
+  $("noContact").hidden = !!(phone || CONTACT_EMAIL);
+}
 if (CONTACT_EMAIL) { $("mailLink").href = "mailto:" + CONTACT_EMAIL; $("mailLink").hidden = false; }
-$("noContact").hidden = !!(CONTACT_PHONE || CONTACT_EMAIL);
+showContact(CONTACT_PHONE);
 
 const firebaseConfig = {
   apiKey: "AIzaSyAT9JhtEkHOwONW0AA3mPO9N9KrGVFSu5E",
@@ -224,7 +232,6 @@ async function start() {
       $("staff").hidden = !user;
       $("accountBox").hidden = !user;
       openSettings(false);
-      $("who").textContent = user ? user.email : "";
       if (!user) $("account").reset();
     });
     $("login").onsubmit = e => {
@@ -272,6 +279,21 @@ async function start() {
       } catch (e) { tell(e); }
     };
   }
+
+  // contact number database mein: staff app se hi badal sakta hai
+  const contactRef = doc(db, "settings", lab || "main");
+  onSnapshot(contactRef, snap => {
+    const phone = snap.data()?.phone ?? CONTACT_PHONE;
+    showContact(phone);
+    if (document.activeElement !== $("phone")) $("phone").value = phone;
+  }, () => {}); // rules na hon to baaki app chalti rahe
+  $("contactForm").onsubmit = async e => {
+    e.preventDefault();
+    const phone = $("phone").value.replace(/[\s-]/g, "");
+    if (phone && !/^\+?\d{10,13}$/.test(phone)) return alert(t("badPhone"));
+    try { await setDoc(contactRef, { phone }); alert(t("phoneDone")); }
+    catch (err) { alert(t("failed") + (err.code || err.message)); }
+  };
 
   // from ke baad to tak kitne token cancel nahi hue
   const waiting = (d, from, to) => to - from - (d.cancelled || []).filter(n => n > from && n <= to).length;
