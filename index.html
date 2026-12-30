@@ -43,6 +43,7 @@
 <div id="status" class="card"></div>
 <div id="offline" class="card warn" role="alert" data-t="offline" hidden></div>
 <div id="notice" class="card warn" hidden></div>
+<div id="hoursBox" class="card" hidden></div>
 
   <div id="settings" class="card" hidden>
     <a id="switch" href="#staff" data-t="staffLogin"></a>
@@ -81,6 +82,9 @@
   <div id="guide" class="card"><b data-t="howTitle"></b><ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol></div>
   <div id="alert" class="card" role="alert" hidden></div>
   <div class="card" id="myCard" hidden><span data-t="mine"></span><div id="mine" class="big"></div><div id="wait"></div><button type="button" id="cancel" class="plain" data-t="cancel" hidden></button></div>
+  <div class="card" id="family" hidden><b data-t="others"></b><div id="familyList"></div></div>
+  <div class="card" id="rate" hidden><span data-t="rateAsk"></span><div id="stars" style="display:flex;gap:6px;margin-top:8px"></div></div>
+  <div class="card" id="rated" data-t="rateThanks" hidden></div>
   <div class="card"><label for="alertAt" data-t="alertAt"></label> <select id="alertAt"><option>2</option><option>3</option><option>5</option></select></div>
   <button id="take" disabled data-t="take"></button>
 </div>
@@ -98,9 +102,15 @@
     <button type="button" id="openToggle"></button><br><br>
     <label for="limit" data-t="limit"></label><br><input id="limit" type="number" min="0" max="999"><br><br>
     <label for="msg" data-t="msgLabel"></label><br>
-    <select id="msg"><option value="" data-t="none"></option><option value="late" data-t="late"></option><option value="lunch" data-t="lunch"></option></select>
+    <select id="msg"><option value="" data-t="none"></option><option value="late" data-t="late"></option></select>
+    <br><br>
+    <select id="breakMins" aria-label="Break"><option value="15">15</option><option value="30" selected>30</option><option value="45">45</option><option value="60">60</option></select>
+    <span data-t="mins"></span>
+    <button type="button" id="breakStart" class="second" data-t="breakStart"></button>
+    <button type="button" id="breakEnd" class="plain" data-t="breakEnd" hidden></button>
   </div>
-  <div class="card"><b data-t="summary"></b><p id="sum"></p></div>
+  <div class="card"><label for="hours" data-t="hoursLabel"></label><input id="hours" maxlength="120" style="width:100%;box-sizing:border-box;margin:8px 0"><button type="button" id="saveHours" class="second" data-t="saveHours"></button></div>
+  <div class="card"><b data-t="summary"></b><p id="sum"></p><p id="ratingSum"></p></div>
   <div class="card"><span data-t="last"></span><div id="last" class="big">-</div></div>
   <button id="next" disabled data-t="next"></button>
   <button id="skip" class="second" data-t="skip" disabled></button>
@@ -119,9 +129,9 @@ const $ = id => document.getElementById(id);
 
 const T = {
   hi: {
-    title: "क्लिनिक टोकन", show: "पासवर्ड दिखाएँ", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", skip: "नहीं आया, बाद में बुलाएँ", give: "बिना फ़ोन वाले को टोकन दें", later: "बाद में बुलाने वाले", call: "बुलाएँ",
+    title: "क्लिनिक टोकन", family: "परिवार के लिए एक और टोकन", familyConfirm: "परिवार के एक और सदस्य के लिए टोकन लें?", others: "परिवार के टोकन", hoursLabel: "समय और छुट्टी की सूचना (खाली = न दिखाएँ)", saveHours: "सूचना सेव करें", saved: "सेव हो गया", rateAsk: "Visit कैसी रही? (visit के बाद rating दें)", rateThanks: "Rating के लिए धन्यवाद", rating: (avg, n) => `आज की rating: ${avg} / 5 (${n})`, show: "पासवर्ड दिखाएँ", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", skip: "नहीं आया, बाद में बुलाएँ", give: "बिना फ़ोन वाले को टोकन दें", later: "बाद में बुलाने वाले", call: "बुलाएँ",
     given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
-    offline: "इंटरनेट बंद है। दिख रहा नंबर पुराना हो सकता है।", closed: "अभी टोकन बंद है", full: "आज के टोकन पूरे हो गए", max: "इस phone से आज 3 टोकन ले चुके हैं। काउंटर पर पूछें।", stop: "नए टोकन बंद करें", resume: "टोकन चालू करें", limit: "आज की टोकन सीमा (0 = कोई सीमा नहीं)", msgLabel: "मरीज़ों को संदेश", none: "कोई संदेश नहीं", late: "डॉक्टर देर से आएँगे", lunch: "लंच ब्रेक चल रहा है", summary: "आज का हिसाब", sum: (a,c,n) => `टोकन: ${a} | कैंसल: ${c} | नहीं आए: ${n}`, staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
+    offline: "इंटरनेट बंद है। दिख रहा नंबर पुराना हो सकता है।", closed: "अभी टोकन बंद है", full: "आज के टोकन पूरे हो गए", max: "इस phone से आज 3 टोकन ले चुके हैं। काउंटर पर पूछें।", stop: "नए टोकन बंद करें", resume: "टोकन चालू करें", limit: "आज की टोकन सीमा (0 = कोई सीमा नहीं)", msgLabel: "मरीज़ों को संदेश", none: "कोई संदेश नहीं", late: "डॉक्टर देर से आएँगे", lunch: "लंच ब्रेक चल रहा है", mins: "मिनट", breakStart: "लंच ब्रेक शुरू करें", breakEnd: "ब्रेक खत्म करें", breakLeft: n => "लंच ब्रेक चल रहा है · लगभग " + n + " मिनट बाकी", summary: "आज का हिसाब", sum: (a,c,n) => `टोकन: ${a} | कैंसल: ${c} | नहीं आए: ${n}`, staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
     settings: "सेटिंग्स", help: "मदद / संपर्क", mail: "ईमेल करें", phone: "संपर्क नंबर", savePhone: "संपर्क नंबर सेव करें", phoneDone: "नंबर सेव हो गया", badPhone: "सही नंबर लिखें (10 से 13 अंक), या हटाने के लिए खाली छोड़ें", noContact: "संपर्क नंबर जल्द जोड़ा जाएगा।", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
     changePass: "पासवर्ड बदलें", mailReset: "पासवर्ड रीसेट लिंक ईमेल पर भेजें", logout: "लॉगआउट",
@@ -132,9 +142,9 @@ const T = {
     needNewPass: "मौजूदा पासवर्ड और कम से कम 6 अक्षर का नया पासवर्ड लिखें", passDone: "पासवर्ड बदल गया", confirmReset: "आज के सारे टोकन रीसेट करें?"
   },
   en: {
-    title: "Clinic Token", show: "Show password", patientScreen: "Back to patient screen", skip: "Not here, call later", give: "Give token (no phone)", later: "To call later", call: "Call",
+    title: "Clinic Token", family: "One more token for family", familyConfirm: "Take a token for another family member?", others: "Family tokens", hoursLabel: "Timings and holiday notice (empty = hide)", saveHours: "Save notice", saved: "Saved", rateAsk: "How was your visit? (rate after the visit)", rateThanks: "Thanks for your rating", rating: (avg, n) => `Today's rating: ${avg} / 5 (${n})`, show: "Show password", patientScreen: "Back to patient screen", skip: "Not here, call later", give: "Give token (no phone)", later: "To call later", call: "Call",
     given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
-    offline: "You are offline. The number shown may be old.", closed: "Tokens are closed", full: "Today's tokens are full", max: "This phone has taken 3 tokens today. Ask at the counter.", stop: "Stop new tokens", resume: "Start tokens", limit: "Today's token limit (0 = no limit)", msgLabel: "Message to patients", none: "No message", late: "Doctor is running late", lunch: "Lunch break", summary: "Today's summary", sum: (a,c,n) => `Tokens: ${a} | Cancelled: ${c} | Did not come: ${n}`, staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
+    offline: "You are offline. The number shown may be old.", closed: "Tokens are closed", full: "Today's tokens are full", max: "This phone has taken 3 tokens today. Ask at the counter.", stop: "Stop new tokens", resume: "Start tokens", limit: "Today's token limit (0 = no limit)", msgLabel: "Message to patients", none: "No message", late: "Doctor is running late", lunch: "Lunch break", mins: "minutes", breakStart: "Start lunch break", breakEnd: "End break", breakLeft: n => "Lunch break · about " + n + " min left", summary: "Today's summary", sum: (a,c,n) => `Tokens: ${a} | Cancelled: ${c} | Did not come: ${n}`, staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
     settings: "Settings", help: "Help / Contact", mail: "Email us", phone: "Contact number", savePhone: "Save contact number", phoneDone: "Number saved", badPhone: "Enter a valid number (10 to 13 digits), or leave it empty to remove it", noContact: "Contact number will be added soon.", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
     changePass: "Change password", mailReset: "Email me a password reset link", logout: "Log out",
@@ -246,14 +256,18 @@ window.addEventListener("hashchange", () => location.reload());
 const fail = e => { statusText = () => t("error") + (e.code || e.message); $("status").hidden = false; $("status").textContent = statusText(); };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const KEY = lab ? "clinicToken_" + lab : "clinicToken";
-const readSaved = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.day === today() ? s : null; } catch { return null; } };
+const readSaved = () => { try { return [].concat(JSON.parse(localStorage.getItem(KEY)) || []).filter(s => s.day === today()); } catch { return []; } };
 let saved = readSaved();
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
+const RATED = KEY + "_rated";
+let rated = false, taking = false;
+try { rated = localStorage.getItem(RATED) === today(); } catch {}
 
 async function start() {
   if (firebaseConfig.projectId === "PASTE") throw new Error("Firebase config abhi paste nahi hua");
   const base = "https://www.gstatic.com/firebasejs/13.5.1/";
   const { initializeApp } = await import(base + "firebase-app.js");
-  const { getFirestore, doc, onSnapshot, runTransaction, setDoc } = await import(base + "firebase-firestore.js");
+  const { getFirestore, doc, onSnapshot, runTransaction, setDoc, collection } = await import(base + "firebase-firestore.js");
 
   const db = getFirestore(initializeApp(firebaseConfig));
   const day = today();
@@ -333,6 +347,32 @@ async function start() {
   $("openToggle").onclick = () => save({ closed: !S.closed });
   $("limit").onchange = () => { const v = Number($("limit").value); if (Number.isInteger(v) && v >= 0 && v <= 999) save({ limit: v }); };
   $("msg").onchange = () => save({ msg: $("msg").value });
+  $("saveHours").onclick = () => setDoc(contactRef, { hours: $("hours").value.trim() }, { merge: true })
+    .then(() => alert(t("saved")), e => alert(t("failed") + (e.code || e.message)));
+  let stars = [], stopRatings;
+  const showRating = () => { $("ratingSum").textContent = stars.length ? t("rating")((stars.reduce((a, b) => a + b, 0) / stars.length).toFixed(1), stars.length) : ""; };
+  if (isStaff) A.onAuthStateChanged(A.getAuth(db.app), user => {
+    stopRatings?.();
+    stopRatings = user && onSnapshot(collection(ref, "ratings"), q => { stars = q.docs.map(d => d.data().stars); showRating(); }, () => {});
+  });
+  [1, 2, 3, 4, 5].forEach(n => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "second"; b.textContent = n + "★"; b.style.marginTop = "0"; b.style.padding = "12px 0";
+    b.onclick = async () => {
+      try {
+        const uid = await patientId();
+        await setDoc(doc(ref, "ratings", uid), { stars: n });
+        rated = true;
+        try { localStorage.setItem(RATED, day); } catch {}
+        render();
+      } catch (e) { alert(t("failed") + (e.code || e.message)); }
+    };
+    $("stars").append(b);
+  });
+  $("breakStart").onclick = () => save({ breakUntil: Date.now() + Number($("breakMins").value) * 60000 });
+  $("breakEnd").onclick = () => save({ breakUntil: 0 });
+  // break ke minute apne aap ghatte rahein
+  setInterval(() => rerender(), 30000);
   addEventListener("online", () => rerender());
   addEventListener("offline", () => rerender());
   onSnapshot(contactRef, snap => {
@@ -358,8 +398,11 @@ async function start() {
   function render() {
     const off = !navigator.onLine || stale;
     $("offline").hidden = !off;
-    $("notice").hidden = !["late","lunch"].includes(S.msg);
-    if (!$("notice").hidden) $("notice").textContent = t(S.msg);
+    const rest = Math.max(0, Math.ceil(((S.breakUntil || 0) - Date.now()) / 60000));
+    $("notice").hidden = !rest && S.msg !== "late";
+    if (!$("notice").hidden) $("notice").textContent = rest ? t("breakLeft")(rest) : t("late");
+    $("breakStart").hidden = !!rest;
+    $("breakEnd").hidden = !rest;
     const full = S.limit > 0 && data.last >= S.limit;
     $("openToggle").textContent = t(S.closed ? "resume" : "stop");
     if (document.activeElement !== $("limit")) $("limit").value = S.limit || 0;
@@ -367,10 +410,43 @@ async function start() {
     const gone = data.cancelled || [];
     $("sum").textContent = t("sum")(data.last, gone.length, (data.skipped || []).filter(n => !gone.includes(n)).length);
     $("take").textContent = t(S.closed ? "closed" : full ? "full" : "take");
-    // reset ke baad purana token maanya nahi
-    const mine = saved && (saved.round || 0) === data.round && !(data.cancelled || []).includes(saved.n) ? saved.n : null;
     const current = data.recall || data.serving;
     const skipped = (data.skipped || []).filter(n => !(data.cancelled || []).includes(n));
+    // reset ke baad purana token maanya nahi
+    const valid = saved.filter(s => (s.round || 0) === data.round && !gone.includes(s.n)).map(s => s.n).sort((a, b) => a - b);
+    // sabse upar: jise bulaya hai, warna agla baaki token
+    const mine = valid.find(n => n === current && !skipped.includes(n)) ?? valid.find(n => n > data.serving) ?? valid.find(n => skipped.includes(n)) ?? valid.at(-1) ?? null;
+    const canCancel = n => current !== n && (n > data.serving || skipped.includes(n));
+    const waitText = n => {
+      const ahead = data.serving ? waiting(data, data.serving, n) : waiting(data, 0, n - 1);
+      return current === n && !skipped.includes(n) ? t("turn") :
+        skipped.includes(n) ? t("held") :
+        data.serving > n ? t("passed") :
+        ahead * data.avg + rest === 0 ? t("first") :
+        t("wait")(ahead * data.avg + rest);
+    };
+    if (document.activeElement !== $("hours")) $("hours").value = S.hours || "";
+    $("hoursBox").hidden = isStaff || !S.hours;
+    $("hoursBox").textContent = S.hours || "";
+    showRating();
+    const seenDoctor = valid.some(n => n <= data.serving && !skipped.includes(n));
+    $("rate").hidden = !seenDoctor || rated;
+    $("rated").hidden = !seenDoctor || !rated;
+    const rest2 = valid.filter(n => n !== mine);
+    $("family").hidden = !rest2.length;
+    $("familyList").replaceChildren(...rest2.map(n => {
+      const row = document.createElement("div");
+      row.textContent = n + " : " + waitText(n);
+      row.style.marginTop = "12px";
+      if (canCancel(n)) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "plain"; b.textContent = t("cancel");
+        b.onclick = () => cancelToken(n, b);
+        row.append(b);
+      }
+      return row;
+    }));
+    if (valid.length) $("take").textContent = t(S.closed ? "closed" : full ? "full" : "family");
     $("serving").textContent = current || 0;
     $("skip").disabled = !current || skipped.includes(current);
     $("give").disabled = false;
@@ -386,13 +462,12 @@ async function start() {
     $("next").disabled = !nextOpen(data);
     $("myCard").hidden = !mine;
     $("alert").hidden = true;
-    $("take").disabled = !!mine || !!S.closed || full || off;
-    keepAwake(!isStaff && !!mine && (mine >= data.serving || data.recall === mine || skipped.includes(mine)));
+    $("take").disabled = taking || valid.length >= 3 || !!S.closed || full || off;
+    keepAwake(!isStaff && valid.some(n => n >= data.serving || data.recall === n || skipped.includes(n)));
     if (!mine) return;
     $("mine").textContent = mine;
-    $("cancel").hidden = current === mine || !(mine > data.serving || skipped.includes(mine));
+    $("cancel").hidden = !canCancel(mine);
     const gap = waiting(data, data.serving, mine);
-    const ahead = data.serving ? gap : waiting(data, 0, mine - 1);
     // "nahi aaya" list mein hai to abhi bulaya nahi maana jayega
     const called = current === mine && !skipped.includes(mine);
     // bulawa hat gaya to yaad mitao, taaki dobara bulane par phir ghanti baje
@@ -401,12 +476,7 @@ async function start() {
       if (called) { $("alert").textContent = t("turn"); $("alert").hidden = false; ring("turn" + mine + data.round); }
       else if (data.serving && mine > data.serving && gap <= Number($("alertAt").value)) { $("alert").textContent = t("soon")(gap); $("alert").hidden = false; ring("soon" + mine + data.round); }
     }
-    $("wait").textContent =
-      called ? t("turn") :
-      skipped.includes(mine) ? t("held") :
-      data.serving > mine ? t("passed") :
-      ahead === 0 ? t("first") :
-      t("wait")(ahead * data.avg);
+    $("wait").textContent = waitText(mine);
   }
 
   rerender = render;
@@ -417,25 +487,26 @@ async function start() {
     render();
   };
 
-  $("cancel").onclick = async () => {
+  async function cancelToken(n, button) {
     if (today() !== day) return location.reload();
-    if (!saved || !confirm(t("confirmCancel"))) return;
-    const { n, round } = saved;
-    $("cancel").disabled = true;
+    const own = saved.find(s => s.n === n);
+    if (!own || !confirm(t("confirmCancel") + " (" + n + ")")) return;
+    button.disabled = true;
     try {
       await patientId();
       await runTransaction(db, async tx => {
         const d = { ...fresh, ...(await tx.get(ref)).data() };
-        if (d.round !== round || (d.cancelled || []).includes(n)) return;
+        if (d.round !== own.round || (d.cancelled || []).includes(n)) return;
         // sirf cancelled list badalti hai, taaki rules simple rahein
         tx.set(ref, { ...d, cancelled: [...(d.cancelled || []), n] });
       });
-      saved = null;
-      try { localStorage.removeItem(KEY); } catch {}
+      saved = saved.filter(s => s !== own);
+      store();
       render();
     } catch (e) { fail(e); }
-    $("cancel").disabled = false;
-  };
+    button.disabled = false;
+  }
+  $("cancel").onclick = () => cancelToken(Number($("mine").textContent), $("cancel"));
 
   onSnapshot(ref, { includeMetadataChanges: true }, snap => {
     if (today() !== day) return location.reload();
@@ -447,6 +518,8 @@ async function start() {
 
   $("take").onclick = async () => {
     if (today() !== day) return location.reload();
+    if (saved.some(s => (s.round || 0) === data.round && !(data.cancelled || []).includes(s.n)) && !confirm(t("familyConfirm"))) return;
+    taking = true;
     $("take").disabled = true;
     try {
       const uid = await patientId();
@@ -462,10 +535,11 @@ async function start() {
         tx.set(doc(ref, "owners", d.round + "_" + (d.last + 1)), { uid });
         return { day, n: d.last + 1, round: d.round };
       });
-      saved = t;
-      try { localStorage.setItem(KEY, JSON.stringify(t)); } catch {}
-      render();
-    } catch (e) { if (e.stop) alert(T[lang][e.stop]); else fail(e); render(); }
+      saved.push(t);
+      store();
+    } catch (e) { if (e.stop) alert(T[lang][e.stop]); else fail(e); }
+    taking = false;
+    render();
   };
 
   $("next").onclick = async () => {
