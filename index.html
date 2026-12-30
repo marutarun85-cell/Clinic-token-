@@ -30,6 +30,12 @@
   .show{display:block;text-align:left;margin:0 0 10px;font-size:15px}
   form .show input{width:auto;margin:0 6px 0 0}
   .warn{background:#faeeda;color:#633806}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .grid button{margin:0;padding:10px 0;background:#fff;color:#0a7c70;border:1px solid #0a7c70}
+  .grid button[aria-pressed="true"]{background:#0a7c70;color:#fff}
+  .grid button:disabled{color:#888;border-color:#bbb;text-decoration:line-through}
+  .link{display:block;margin-top:10px;padding:12px;border:1px solid #0a7c70;border-radius:10px;color:#0a7c70;text-decoration:none}
+  .row{border-top:1px solid #d5dee0;padding:10px 0}
   .sec{background:#fff;border:1px solid #d5dee0;border-radius:10px;margin:10px 0;text-align:center}
   .sec summary{display:flex;align-items:center;gap:12px;padding:16px;font-size:18px;cursor:pointer;text-align:left;list-style:none}
   .sec summary::-webkit-details-marker{display:none}
@@ -74,6 +80,16 @@
   <div class="card" id="rated" data-t="rateThanks" hidden></div>
   <div class="card"><label for="alertAt" data-t="alertAt"></label> <select id="alertAt"><option>2</option><option>3</option><option>5</option></select></div>
   <button id="take" disabled data-t="take"></button>
+  <div id="myBooks"></div>
+  <details class="sec" id="bookBox" hidden><summary><span class="ic">📅</span><span data-t="bookTitle"></span></summary><div class="body">
+    <form id="bookForm">
+      <input id="bName" maxlength="40" data-p="bName" autocomplete="name" required>
+      <label for="bDate" data-t="bDate"></label><br><input id="bDate" type="date" required style="width:auto"><br>
+      <p data-t="bPick"></p>
+      <div id="slotGrid" class="grid"></div>
+      <button id="bGo" disabled data-t="bGo" style="margin-top:12px"></button>
+    </form>
+  </div></details>
 </div>
 
 <form id="login" class="card" hidden><span data-t="staffLogin"></span><br><br>
@@ -107,6 +123,14 @@
     <hr>
     <label for="hours" data-t="hoursLabel"></label><input id="hours" maxlength="120" style="width:100%;box-sizing:border-box;margin:8px 0">
     <button type="button" id="saveHours" class="second" data-t="saveHours"></button>
+  </div></details>
+  <details class="sec" name="sec"><summary><span class="ic">📅</span><span data-t="bStaff"></span></summary><div class="body">
+    <label for="slots" data-t="slotsLabel"></label><input id="slots" style="width:100%;box-sizing:border-box" placeholder="10:30, 12:00, 16:15">
+    <button type="button" id="saveSlots" class="second" data-t="saveSlots"></button>
+    <hr>
+    <label for="sDate" data-t="bDate"></label><br><input id="sDate" type="date" style="width:auto">
+    <p id="bCount"></p>
+    <div id="bList"></div>
   </div></details>
   <details class="sec" name="sec"><summary><span class="ic">📊</span><span data-t="summary"></span></summary><div class="body">
     <p id="sum"></p><p id="ratingSum"></p>
@@ -142,7 +166,7 @@ const $ = id => document.getElementById(id);
 const T = {
   hi: {
     title: "क्लिनिक टोकन", family: "परिवार के लिए एक और टोकन", familyConfirm: "परिवार के एक और सदस्य के लिए टोकन लें?", others: "परिवार के टोकन", hoursLabel: "समय और छुट्टी की सूचना (खाली = न दिखाएँ)", saveHours: "सूचना सेव करें", saved: "सेव हो गया", rateAsk: "Visit कैसी रही? (visit के बाद rating दें)", rateThanks: "Rating के लिए धन्यवाद", rating: (avg, n) => `आज की rating: ${avg} / 5 (${n})`, show: "पासवर्ड दिखाएँ", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", skip: "नहीं आया, बाद में बुलाएँ", give: "बिना फ़ोन वाले को टोकन दें", later: "बाद में बुलाने वाले", call: "बुलाएँ",
-    secTokens: "टोकन सेटिंग", secNotice: "मरीज़ों को सूचना", secAccount: "खाता (ईमेल / पासवर्ड)", given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
+    bookTitle: "पहले से बुक करें", bName: "आपका नाम", bDate: "तारीख", bPick: "खाली समय चुनें", bGo: "बुकिंग पक्की करें", bMine: "आपकी बुकिंग", bCal: "Calendar में reminder जोड़ें", bWa: "WhatsApp पर भेजें", bCancel: "बुकिंग कैंसल करें", bConfirm: "यह बुकिंग कैंसल करें?", bTaken: "यह बुकिंग नहीं हो पाई। समय भर गया है या इस फ़ोन से उस दिन पहले ही बुकिंग है।", bStaff: "बुकिंग", slotsLabel: "बुकिंग के समय (24 घंटे, comma लगाकर। खाली = बुकिंग बंद)", saveSlots: "समय सेव करें", badSlots: "समय ऐसे लिखें: 10:30, 12:00, 16:15", bCount: n => "बुक: " + n, secTokens: "टोकन सेटिंग", secNotice: "मरीज़ों को सूचना", secAccount: "खाता (ईमेल / पासवर्ड)", given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
     offline: "इंटरनेट बंद है। दिख रहा नंबर पुराना हो सकता है।", closed: "अभी टोकन बंद है", full: "आज के टोकन पूरे हो गए", max: "इस phone से आज 3 टोकन ले चुके हैं। काउंटर पर पूछें।", stop: "नए टोकन बंद करें", resume: "टोकन चालू करें", limit: "आज की टोकन सीमा (0 = कोई सीमा नहीं)", msgLabel: "मरीज़ों को संदेश", none: "कोई संदेश नहीं", late: "डॉक्टर देर से आएँगे", lunch: "लंच ब्रेक चल रहा है", mins: "मिनट", breakStart: "लंच ब्रेक शुरू करें", breakEnd: "ब्रेक खत्म करें", breakLeft: n => "लंच ब्रेक चल रहा है · लगभग " + n + " मिनट बाकी", summary: "आज का हिसाब", sum: (a,c,n) => `टोकन: ${a} | कैंसल: ${c} | नहीं आए: ${n}`, staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
     settings: "सेटिंग्स", help: "मदद / संपर्क", mail: "ईमेल करें", phone: "संपर्क नंबर", savePhone: "संपर्क नंबर सेव करें", phoneDone: "नंबर सेव हो गया", badPhone: "सही नंबर लिखें (10 से 13 अंक), या हटाने के लिए खाली छोड़ें", noContact: "संपर्क नंबर जल्द जोड़ा जाएगा।", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
@@ -155,7 +179,7 @@ const T = {
   },
   en: {
     title: "Clinic Token", family: "One more token for family", familyConfirm: "Take a token for another family member?", others: "Family tokens", hoursLabel: "Timings and holiday notice (empty = hide)", saveHours: "Save notice", saved: "Saved", rateAsk: "How was your visit? (rate after the visit)", rateThanks: "Thanks for your rating", rating: (avg, n) => `Today's rating: ${avg} / 5 (${n})`, show: "Show password", patientScreen: "Back to patient screen", skip: "Not here, call later", give: "Give token (no phone)", later: "To call later", call: "Call",
-    secTokens: "Token settings", secNotice: "Notices to patients", secAccount: "Account (email / password)", given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
+    bookTitle: "Book in advance", bName: "Your name", bDate: "Date", bPick: "Choose a free time", bGo: "Confirm booking", bMine: "Your booking", bCal: "Add reminder to Calendar", bWa: "Send on WhatsApp", bCancel: "Cancel booking", bConfirm: "Cancel this booking?", bTaken: "Booking failed. The time is taken, or this phone already has a booking that day.", bStaff: "Bookings", slotsLabel: "Booking times (24-hour, comma separated. Empty = booking off)", saveSlots: "Save times", badSlots: "Write times like: 10:30, 12:00, 16:15", bCount: n => "Booked: " + n, secTokens: "Token settings", secNotice: "Notices to patients", secAccount: "Account (email / password)", given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
     offline: "You are offline. The number shown may be old.", closed: "Tokens are closed", full: "Today's tokens are full", max: "This phone has taken 3 tokens today. Ask at the counter.", stop: "Stop new tokens", resume: "Start tokens", limit: "Today's token limit (0 = no limit)", msgLabel: "Message to patients", none: "No message", late: "Doctor is running late", lunch: "Lunch break", mins: "minutes", breakStart: "Start lunch break", breakEnd: "End break", breakLeft: n => "Lunch break · about " + n + " min left", summary: "Today's summary", sum: (a,c,n) => `Tokens: ${a} | Cancelled: ${c} | Did not come: ${n}`, staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
     settings: "Settings", help: "Help / Contact", mail: "Email us", phone: "Contact number", savePhone: "Save contact number", phoneDone: "Number saved", badPhone: "Enter a valid number (10 to 13 digits), or leave it empty to remove it", noContact: "Contact number will be added soon.", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
@@ -279,7 +303,7 @@ async function start() {
   if (firebaseConfig.projectId === "PASTE") throw new Error("Firebase config abhi paste nahi hua");
   const base = "https://www.gstatic.com/firebasejs/13.5.1/";
   const { initializeApp } = await import(base + "firebase-app.js");
-  const { getFirestore, doc, onSnapshot, runTransaction, setDoc, collection } = await import(base + "firebase-firestore.js");
+  const { getFirestore, doc, onSnapshot, runTransaction, setDoc, collection, writeBatch } = await import(base + "firebase-firestore.js");
 
   const db = getFirestore(initializeApp(firebaseConfig));
   const day = today();
@@ -439,6 +463,7 @@ async function start() {
     if (document.activeElement !== $("hours")) $("hours").value = S.hours || "";
     $("hoursBox").hidden = isStaff || !S.hours;
     $("hoursBox").textContent = S.hours || "";
+    renderBook();
     showRating();
     const seenDoctor = valid.some(n => n <= data.serving && !skipped.includes(n));
     $("rate").hidden = !seenDoctor || rated;
@@ -611,6 +636,157 @@ async function start() {
     const v = Number($("avg").value);
     if (v >= 1 && v <= 120) setDoc(ref, { avg: v }, { merge: true }).catch(fail);
   };
+
+  // ---------- पहले से booking ----------
+  // slots: सिर्फ़ भरा समय (सबको दिखता है), names: नाम (सिर्फ़ staff), phones: एक दिन में एक booking
+  const dayKey = d => (lab || "main") + "_" + d;
+  const slotRef = (d, time) => doc(db, "bookings", dayKey(d), "slots", time);
+  const nameRef = (d, time) => doc(db, "bookings", dayKey(d), "names", time);
+  const phoneRef = (d, uid) => doc(db, "bookings", dayKey(d), "phones", uid);
+  const dropBooking = (d, time, uid) => {
+    const b = writeBatch(db);
+    b.delete(slotRef(d, time)); b.delete(nameRef(d, time)); b.delete(phoneRef(d, uid));
+    return b.commit();
+  };
+  const nice = d => d.split("-").reverse().join("-");
+  const lastDay = new Date(Date.now() + 6 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const BOOK = KEY + "_bookings";
+  let books = [];
+  try { books = (JSON.parse(localStorage.getItem(BOOK)) || []).filter(b => b.date >= day); } catch {}
+  const storeBooks = () => { try { localStorage.setItem(BOOK, JSON.stringify(books)); } catch {} };
+  let taken = [], names = [], picked = "", stopSlots, stopNames, booking = false;
+  const mineStops = new Map();
+
+  // staff ने booking हटाई हो तो मरीज़ के phone से भी हट जाए
+  function watchMine(b) {
+    const key = b.date + " " + b.time;
+    if (mineStops.has(key)) return;
+    mineStops.set(key, onSnapshot(slotRef(b.date, b.time), { includeMetadataChanges: true }, snap => {
+      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites || snap.data()?.uid === b.uid) return;
+      books = books.filter(x => x !== b);
+      mineStops.get(key)?.(); mineStops.delete(key);
+      storeBooks(); renderBook();
+    }, () => {}));
+  }
+
+  function watchDay() {
+    picked = "";
+    stopSlots?.();
+    stopSlots = onSnapshot(collection(db, "bookings", dayKey($("bDate").value), "slots"),
+      q => { taken = q.docs.map(d => d.id); renderBook(); }, () => {});
+  }
+
+  function renderBook() {
+    const slots = S.slots || [];
+    $("bookBox").hidden = isStaff || !slots.length;
+    if (document.activeElement !== $("slots")) $("slots").value = slots.join(", ");
+    const now = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+    const date = $("bDate").value;
+    const free = time => !taken.includes(time) && (date > day || time > now);
+    if (!free(picked) || !slots.includes(picked)) picked = "";
+    $("slotGrid").replaceChildren(...slots.map(time => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = time; b.disabled = !free(time);
+      b.setAttribute("aria-pressed", time === picked);
+      b.onclick = () => { picked = time; renderBook(); };
+      return b;
+    }));
+    $("bGo").disabled = !picked || booking || !navigator.onLine;
+
+    $("myBooks").replaceChildren(...books.map(b => {
+      const card = document.createElement("div");
+      card.className = "card";
+      const add = (tag, text, cls) => { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; card.append(el); return el; };
+      add("div", t("bMine"));
+      add("div", b.time, "big");
+      add("div", nice(b.date));
+      const clinic = $("title").textContent;
+      const at = m => new Date(Date.parse(b.date + "T" + b.time + ":00Z") + m * 60000).toISOString().replace(/[-:]|\.000Z/g, "");
+      for (const [text, href] of [
+        [t("bCal"), "https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia/Kolkata&text=" + encodeURIComponent(clinic) + "&dates=" + at(0) + "/" + at(15)],
+        [t("bWa"), "https://wa.me/?text=" + encodeURIComponent(clinic + " - " + nice(b.date) + " " + b.time)]
+      ]) { const a = add("a", text, "link"); a.href = href; a.target = "_blank"; a.rel = "noopener"; }
+      const c = add("button", t("bCancel"), "plain");
+      c.type = "button";
+      c.onclick = async () => {
+        if (!confirm(t("bConfirm"))) return;
+        c.disabled = true;
+        const key = b.date + " " + b.time;
+        mineStops.get(key)?.(); mineStops.delete(key);
+        try {
+          await patientId();
+          await dropBooking(b.date, b.time, b.uid);
+          books = books.filter(x => x !== b);
+          storeBooks(); renderBook();
+        } catch (e) { watchMine(b); c.disabled = false; alert(t("failed") + (e.code || e.message)); }
+      };
+      return card;
+    }));
+
+    $("bCount").textContent = t("bCount")(names.length);
+    $("bList").replaceChildren(...names.map(x => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.textContent = x.time + " · " + x.name;
+      const c = document.createElement("button");
+      c.type = "button"; c.className = "plain"; c.textContent = t("bCancel");
+      c.onclick = () => {
+        if (confirm(t("bConfirm") + " (" + x.time + " " + x.name + ")")) dropBooking($("sDate").value, x.time, x.uid).catch(e => alert(t("failed") + (e.code || e.message)));
+      };
+      row.append(c);
+      return row;
+    }));
+  }
+
+  if (isStaff) {
+    $("sDate").value = day;
+    const watchNames = () => {
+      stopNames?.();
+      names = []; renderBook();
+      stopNames = onSnapshot(collection(db, "bookings", dayKey($("sDate").value), "names"),
+        q => { names = q.docs.map(d => ({ time: d.id, ...d.data() })).sort((a, b) => a.time.localeCompare(b.time)); renderBook(); }, () => {});
+    };
+    $("sDate").onchange = watchNames;
+    A.onAuthStateChanged(A.getAuth(db.app), user => {
+      if (user) return watchNames();
+      stopNames?.(); names = []; renderBook();
+    });
+    $("saveSlots").onclick = () => {
+      const list = $("slots").value.split(",").map(v => v.trim()).filter(Boolean);
+      const ok = list.map(v => /^([01]?\d|2[0-3])[:.]([0-5]\d)$/.exec(v));
+      if (ok.includes(null)) return alert(t("badSlots"));
+      const slots = [...new Set(ok.map(m => m[1].padStart(2, "0") + ":" + m[2]))].sort();
+      setDoc(contactRef, { slots }, { merge: true }).then(() => alert(t("saved")), e => alert(t("failed") + (e.code || e.message)));
+    };
+  } else {
+    $("bDate").min = $("bDate").value = day;
+    $("bDate").max = lastDay;
+    $("bDate").onchange = () => {
+      const v = $("bDate").value;
+      if (v < day || v > lastDay) $("bDate").value = day;
+      watchDay(); renderBook();
+    };
+    watchDay();
+    books.forEach(watchMine);
+    $("bookForm").onsubmit = async e => {
+      e.preventDefault();
+      const name = $("bName").value.trim(), date = $("bDate").value, time = picked;
+      if (!name || !time || booking) return;
+      booking = true; renderBook();
+      try {
+        const uid = await patientId();
+        const batch = writeBatch(db);
+        batch.set(slotRef(date, time), { uid });
+        batch.set(nameRef(date, time), { uid, name });
+        batch.set(phoneRef(date, uid), { time });
+        await batch.commit();
+        const b = { date, time, uid };
+        books.push(b); storeBooks(); watchMine(b);
+        picked = ""; $("bookForm").reset(); $("bDate").value = date; $("bookBox").open = false;
+      } catch (err) { alert(err.code === "permission-denied" ? t("bTaken") : t("failed") + (err.code || err.message)); }
+      booking = false; renderBook();
+    };
+  }
 }
 
 // auto update: nayi file upload ho to patient screen khud reload ho
