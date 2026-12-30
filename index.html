@@ -30,7 +30,14 @@
   .show{display:block;text-align:left;margin:0 0 10px;font-size:15px}
   form .show input{width:auto;margin:0 6px 0 0}
   .warn{background:#faeeda;color:#633806}
-  #desk select,#desk input{margin-top:8px}
+  .sec{background:#fff;border:1px solid #d5dee0;border-radius:10px;margin:10px 0;text-align:center}
+  .sec summary{display:flex;align-items:center;gap:12px;padding:16px;font-size:18px;cursor:pointer;text-align:left;list-style:none}
+  .sec summary::-webkit-details-marker{display:none}
+  .sec summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid #123;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .sec[open] summary::after{transform:rotate(225deg)}
+  .sec .ic{font-size:22px}
+  .sec .body{padding:14px 16px 16px;border-top:1px solid #d5dee0}
+  .sec select,.sec input{margin-top:8px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -53,26 +60,6 @@
       <a id="callLink" data-t="call" hidden></a>
       <a id="mailLink" data-t="mail" hidden></a>
       <p id="noContact" data-t="noContact"></p>
-    </div>
-    <div id="accountBox" hidden>
-    <hr>
-    <b data-t="settings"></b>
-    <form id="contactForm">
-      <input id="phone" type="tel" data-p="phone">
-      <button data-t="savePhone"></button>
-    </form>
-    <br>
-    <form id="account">
-      <input id="current" type="password" data-p="current" autocomplete="current-password">
-      <input id="newEmail" type="email" data-p="newEmail">
-      <button type="button" id="changeEmail" data-t="changeEmail"></button>
-      <br><br>
-      <input id="newPass" type="password" data-p="newPass" autocomplete="new-password">
-      <label class="show"><input type="checkbox" data-show="current newPass"> <span data-t="show"></span></label>
-      <button type="button" id="changePass" data-t="changePass"></button>
-    </form>
-    <button type="button" id="mailReset" class="plain" data-t="mailReset"></button>
-    <button type="button" id="logout" class="plain" data-t="logout"></button>
     </div>
   </div>
 
@@ -98,26 +85,51 @@
 </form>
 
 <div id="staff" hidden>
-  <div id="desk" class="card">
-    <button type="button" id="openToggle"></button><br><br>
-    <label for="limit" data-t="limit"></label><br><input id="limit" type="number" min="0" max="999"><br><br>
-    <label for="msg" data-t="msgLabel"></label><br>
-    <select id="msg"><option value="" data-t="none"></option><option value="late" data-t="late"></option></select>
-    <br><br>
-    <select id="breakMins" aria-label="Break"><option value="15">15</option><option value="30" selected>30</option><option value="45">45</option><option value="60">60</option></select>
-    <span data-t="mins"></span>
-    <button type="button" id="breakStart" class="second" data-t="breakStart"></button>
-    <button type="button" id="breakEnd" class="plain" data-t="breakEnd" hidden></button>
-  </div>
-  <div class="card"><label for="hours" data-t="hoursLabel"></label><input id="hours" maxlength="120" style="width:100%;box-sizing:border-box;margin:8px 0"><button type="button" id="saveHours" class="second" data-t="saveHours"></button></div>
-  <div class="card"><b data-t="summary"></b><p id="sum"></p><p id="ratingSum"></p></div>
   <div class="card"><span data-t="last"></span><div id="last" class="big">-</div></div>
   <button id="next" disabled data-t="next"></button>
   <button id="skip" class="second" data-t="skip" disabled></button>
   <button id="give" class="second" data-t="give" disabled></button>
   <div id="skipped" class="card" hidden><span data-t="later"></span><div id="skippedList"></div></div>
-  <div class="card"><span data-t="avg"></span><br><br><input id="avg" type="number" min="1" max="120"></div>
-  <button id="reset" class="plain" data-t="reset"></button>
+  <details class="sec" name="sec"><summary><span class="ic">🎫</span><span data-t="secTokens"></span></summary><div class="body">
+    <button type="button" id="openToggle"></button><br><br>
+    <label for="limit" data-t="limit"></label><br><input id="limit" type="number" min="0" max="999"><br><br>
+    <label for="avg" data-t="avg"></label><br><input id="avg" type="number" min="1" max="120"><br><br>
+    <button type="button" id="reset" class="plain" data-t="reset"></button>
+  </div></details>
+  <details class="sec" name="sec"><summary><span class="ic">📢</span><span data-t="secNotice"></span></summary><div class="body">
+    <label for="msg" data-t="msgLabel"></label><br>
+    <select id="msg"><option value="" data-t="none"></option><option value="late" data-t="late"></option></select>
+    <hr>
+    <select id="breakMins" aria-label="Break"><option value="15">15</option><option value="30" selected>30</option><option value="45">45</option><option value="60">60</option></select>
+    <span data-t="mins"></span>
+    <button type="button" id="breakStart" class="second" data-t="breakStart"></button>
+    <button type="button" id="breakEnd" class="plain" data-t="breakEnd" hidden></button>
+    <hr>
+    <label for="hours" data-t="hoursLabel"></label><input id="hours" maxlength="120" style="width:100%;box-sizing:border-box;margin:8px 0">
+    <button type="button" id="saveHours" class="second" data-t="saveHours"></button>
+  </div></details>
+  <details class="sec" name="sec"><summary><span class="ic">📊</span><span data-t="summary"></span></summary><div class="body">
+    <p id="sum"></p><p id="ratingSum"></p>
+  </div></details>
+  <details class="sec" name="sec"><summary><span class="ic">📞</span><span data-t="phone"></span></summary><div class="body">
+    <form id="contactForm">
+      <input id="phone" type="tel" data-p="phone">
+      <button data-t="savePhone"></button>
+    </form>
+  </div></details>
+  <details class="sec" name="sec"><summary><span class="ic">👤</span><span data-t="secAccount"></span></summary><div class="body">
+    <form id="account">
+      <input id="current" type="password" data-p="current" autocomplete="current-password">
+      <input id="newEmail" type="email" data-p="newEmail">
+      <button type="button" id="changeEmail" data-t="changeEmail"></button>
+      <br><br>
+      <input id="newPass" type="password" data-p="newPass" autocomplete="new-password">
+      <label class="show"><input type="checkbox" data-show="current newPass"> <span data-t="show"></span></label>
+      <button type="button" id="changePass" data-t="changePass"></button>
+    </form>
+    <button type="button" id="mailReset" class="plain" data-t="mailReset"></button>
+  </div></details>
+  <button type="button" id="logout" class="plain" data-t="logout"></button>
 </div>
 
 <script type="module">
@@ -130,7 +142,7 @@ const $ = id => document.getElementById(id);
 const T = {
   hi: {
     title: "क्लिनिक टोकन", family: "परिवार के लिए एक और टोकन", familyConfirm: "परिवार के एक और सदस्य के लिए टोकन लें?", others: "परिवार के टोकन", hoursLabel: "समय और छुट्टी की सूचना (खाली = न दिखाएँ)", saveHours: "सूचना सेव करें", saved: "सेव हो गया", rateAsk: "Visit कैसी रही? (visit के बाद rating दें)", rateThanks: "Rating के लिए धन्यवाद", rating: (avg, n) => `आज की rating: ${avg} / 5 (${n})`, show: "पासवर्ड दिखाएँ", patientScreen: "मरीज़ स्क्रीन पर वापस जाएँ", skip: "नहीं आया, बाद में बुलाएँ", give: "बिना फ़ोन वाले को टोकन दें", later: "बाद में बुलाने वाले", call: "बुलाएँ",
-    given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
+    secTokens: "टोकन सेटिंग", secNotice: "मरीज़ों को सूचना", secAccount: "खाता (ईमेल / पासवर्ड)", given: n => "इस मरीज़ का टोकन नंबर: " + n, held: "आप उस समय नहीं मिले थे। आपको बाद में बुलाया जाएगा, रिसेप्शन पर बताएँ।", soon: n => "आपकी बारी आने वाली है! आपसे पहले " + n + " मरीज़", connect: "जुड़ रहा है...", error: "गड़बड़: ", now: "अभी चल रहा टोकन", mine: "आपका टोकन", take: "टोकन लें", howTitle: "कैसे इस्तेमाल करें", how1: "\"टोकन लें\" दबाएँ", how2: "अपना नंबर और इंतज़ार देखें", how3: "बारी पर अलर्ट आएगा, app खुली रखें", cancel: "टोकन कैंसल करें", confirmCancel: "क्या आप अपना टोकन कैंसल करना चाहते हैं?", alertAt: "कितने मरीज़ पहले अलर्ट चाहिए?",
     offline: "इंटरनेट बंद है। दिख रहा नंबर पुराना हो सकता है।", closed: "अभी टोकन बंद है", full: "आज के टोकन पूरे हो गए", max: "इस phone से आज 3 टोकन ले चुके हैं। काउंटर पर पूछें।", stop: "नए टोकन बंद करें", resume: "टोकन चालू करें", limit: "आज की टोकन सीमा (0 = कोई सीमा नहीं)", msgLabel: "मरीज़ों को संदेश", none: "कोई संदेश नहीं", late: "डॉक्टर देर से आएँगे", lunch: "लंच ब्रेक चल रहा है", mins: "मिनट", breakStart: "लंच ब्रेक शुरू करें", breakEnd: "ब्रेक खत्म करें", breakLeft: n => "लंच ब्रेक चल रहा है · लगभग " + n + " मिनट बाकी", summary: "आज का हिसाब", sum: (a,c,n) => `टोकन: ${a} | कैंसल: ${c} | नहीं आए: ${n}`, staffLogin: "स्टाफ़ लॉगिन", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन करें", forgot: "पासवर्ड भूल गए?",
     last: "आख़िरी दिया गया टोकन", next: "अगले मरीज़ को बुलाएँ", avg: "प्रति मरीज़ औसत समय (मिनट)", reset: "आज का रीसेट",
     settings: "सेटिंग्स", help: "मदद / संपर्क", mail: "ईमेल करें", phone: "संपर्क नंबर", savePhone: "संपर्क नंबर सेव करें", phoneDone: "नंबर सेव हो गया", badPhone: "सही नंबर लिखें (10 से 13 अंक), या हटाने के लिए खाली छोड़ें", noContact: "संपर्क नंबर जल्द जोड़ा जाएगा।", current: "मौजूदा पासवर्ड", newEmail: "नया ईमेल", changeEmail: "ईमेल बदलें", newPass: "नया पासवर्ड (कम से कम 6)",
@@ -143,7 +155,7 @@ const T = {
   },
   en: {
     title: "Clinic Token", family: "One more token for family", familyConfirm: "Take a token for another family member?", others: "Family tokens", hoursLabel: "Timings and holiday notice (empty = hide)", saveHours: "Save notice", saved: "Saved", rateAsk: "How was your visit? (rate after the visit)", rateThanks: "Thanks for your rating", rating: (avg, n) => `Today's rating: ${avg} / 5 (${n})`, show: "Show password", patientScreen: "Back to patient screen", skip: "Not here, call later", give: "Give token (no phone)", later: "To call later", call: "Call",
-    given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
+    secTokens: "Token settings", secNotice: "Notices to patients", secAccount: "Account (email / password)", given: n => "Token number for this patient: " + n, held: "You were not there when called. You will be called later, please tell reception.", soon: n => "Your turn is coming soon! Patients before you: " + n, connect: "Connecting...", error: "Error: ", now: "Now serving", mine: "Your token", take: "Get token", howTitle: "How to use", how1: "Tap \"Get token\"", how2: "Check your number and wait time", how3: "You get an alert on your turn, keep the app open", cancel: "Cancel my token", confirmCancel: "Cancel your token?", alertAt: "Alert me when patients before me are:",
     offline: "You are offline. The number shown may be old.", closed: "Tokens are closed", full: "Today's tokens are full", max: "This phone has taken 3 tokens today. Ask at the counter.", stop: "Stop new tokens", resume: "Start tokens", limit: "Today's token limit (0 = no limit)", msgLabel: "Message to patients", none: "No message", late: "Doctor is running late", lunch: "Lunch break", mins: "minutes", breakStart: "Start lunch break", breakEnd: "End break", breakLeft: n => "Lunch break · about " + n + " min left", summary: "Today's summary", sum: (a,c,n) => `Tokens: ${a} | Cancelled: ${c} | Did not come: ${n}`, staffLogin: "Staff login", email: "Email", password: "Password", login: "Log in", forgot: "Forgot password?",
     last: "Last token issued", next: "Call next patient", avg: "Average time per patient (minutes)", reset: "Reset today",
     settings: "Settings", help: "Help / Contact", mail: "Email us", phone: "Contact number", savePhone: "Save contact number", phoneDone: "Number saved", badPhone: "Enter a valid number (10 to 13 digits), or leave it empty to remove it", noContact: "Contact number will be added soon.", current: "Current password", newEmail: "New email", changeEmail: "Change email", newPass: "New password (at least 6)",
@@ -291,9 +303,8 @@ async function start() {
     A.onAuthStateChanged(auth, user => {
       $("login").hidden = !!user;
       $("staff").hidden = !user;
-      $("accountBox").hidden = !user;
       openSettings(false);
-      if (!user) $("account").reset();
+      if (!user) { $("account").reset(); document.querySelectorAll(".sec").forEach(d => d.open = false); }
     });
     $("login").onsubmit = e => {
       e.preventDefault();
